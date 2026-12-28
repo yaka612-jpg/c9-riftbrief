@@ -3,628 +3,1106 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RiftBrief — Cloud9 Kia LoL Macro Scout & Bo5 Fearless Draft</title>
+  <title>RiftBrief — Cloud9 Kia Bo5 Fearless Draft Simulator</title>
   <style>
     :root {
-      --bg: #070d17;
-      --panel: #0f1928;
-      --panel-alt: #132136;
-      --border: #1f3554;
-      --c9: #00aeef;
-      --c9-soft: rgba(0, 174, 239, 0.14);
-      --red: #ff5c77;
-      --red-soft: rgba(255, 92, 119, 0.14);
-      --amber: #ffb547;
+      --bg-deep: #040811;
+      --bg-mid: #091324;
+      --panel: rgba(12, 22, 39, 0.88);
+      --panel-solid: #0d182b;
+      --border: rgba(56, 97, 150, 0.35);
+      --gold: #c8aa6e;
+      --gold-bright: #f0e6d2;
+      --blue: #00aeef;
+      --blue-glow: rgba(0, 174, 239, 0.28);
+      --red: #ff4666;
+      --red-glow: rgba(255, 70, 102, 0.25);
       --green: #2ee59d;
-      --text: #eaf3ff;
-      --muted: #8fa9c7;
+      --amber: #ffb547;
+      --text: #eef5ff;
+      --muted: #8aa4c5;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(0, 174, 239, 0.14), transparent 38%),
+        radial-gradient(circle at 88% 18%, rgba(255, 70, 102, 0.13), transparent 38%),
+        linear-gradient(180deg, var(--bg-mid) 0%, var(--bg-deep) 100%);
       color: var(--text);
-      line-height: 1.45;
-      padding: 16px 20px 36px;
+      min-height: 100vh;
+      padding: 12px 16px 24px;
+      overflow-x: hidden;
     }
-    header {
+
+    /* Top Broadcast Bar */
+    .topbar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+      backdrop-filter: blur(12px);
     }
     .brand { display: flex; align-items: center; gap: 10px; }
-    .badge-c9 {
-      background: var(--c9);
-      color: #03101c;
-      font-weight: 800;
-      padding: 4px 10px;
-      border-radius: 6px;
-      font-size: 12.5px;
-      letter-spacing: 0.4px;
+    .c9-crest {
+      background: linear-gradient(135deg, #00c6ff, #0072ff);
+      color: #fff;
+      font-weight: 900;
+      font-size: 12px;
+      letter-spacing: 0.8px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      box-shadow: 0 0 16px rgba(0, 174, 239, 0.4);
     }
-    h1 { font-size: 19px; font-weight: 700; }
-    .sub { color: var(--muted); font-size: 12.5px; }
-    .controls { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
-    select, input, button {
-      background: var(--panel);
+    .brand-title { font-size: 16px; font-weight: 800; letter-spacing: 0.2px; }
+    .brand-sub { font-size: 11.5px; color: var(--muted); }
+
+    .bo5-tabs {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(5, 11, 22, 0.7);
+      padding: 4px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+    }
+    .g-tab {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .g-tab:hover { color: #fff; background: rgba(255,255,255,0.06); }
+    .g-tab.active {
+      background: linear-gradient(135deg, rgba(200, 170, 110, 0.28), rgba(200, 170, 110, 0.1));
+      color: var(--gold-bright);
+      border: 1px solid rgba(200, 170, 110, 0.6);
+      box-shadow: 0 0 12px rgba(200, 170, 110, 0.2);
+    }
+
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    select, input, .btn {
+      background: #0b1526;
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 7px;
+      border-radius: 8px;
       padding: 6px 10px;
-      font-size: 12.5px;
-      cursor: pointer;
-    }
-    button.primary {
-      background: var(--c9);
-      color: #04121f;
-      border-color: var(--c9);
-      font-weight: 700;
-    }
-    button.timer-hot {
-      border-color: var(--amber);
-      color: var(--amber);
-      font-weight: 700;
-    }
-    button:hover { filter: brightness(1.1); }
-    .grid-pill {
       font-size: 12px;
-      padding: 5px 10px;
-      border-radius: 999px;
-      background: var(--c9-soft);
-      color: var(--c9);
-      border: 1px solid rgba(0, 174, 239, 0.35);
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
     }
-    .series-bar {
+    select:hover, .btn:hover { border-color: var(--blue); }
+    .btn.gold {
+      background: linear-gradient(135deg, #d4b67a, #a68546);
+      color: #090d14;
+      border-color: #e6cb92;
+      font-weight: 800;
+    }
+    .btn.cyan {
+      background: linear-gradient(135deg, #00c6ff, #0088cc);
+      color: #03101c;
+      border-color: #38d2ff;
+      font-weight: 800;
+    }
+    .btn.toggle-on {
+      background: rgba(46, 229, 157, 0.14);
+      border-color: rgba(46, 229, 157, 0.55);
+      color: var(--green);
+    }
+
+    /* Turn Ticker Banner */
+    .turn-banner {
       display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
       align-items: center;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 14px;
-      margin-bottom: 14px;
-    }
-    .layout {
-      display: grid;
-      grid-template-columns: 1.05fr 1.25fr;
-      gap: 14px;
-    }
-    @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 16px;
       border-radius: 11px;
-      padding: 14px 15px;
-      margin-bottom: 13px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+      background: linear-gradient(90deg, rgba(0, 174, 239, 0.18), rgba(12, 22, 39, 0.92) 60%);
+      transition: all 0.25s ease;
     }
-    .card h2 {
-      font-size: 13.5px;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-      color: var(--c9);
-      margin-bottom: 9px;
+    .turn-banner.opp-turn {
+      background: linear-gradient(90deg, rgba(255, 70, 102, 0.2), rgba(12, 22, 39, 0.92) 60%);
+      border-color: rgba(255, 70, 102, 0.5);
+    }
+    .turn-banner.ban-turn {
+      border-color: rgba(255, 181, 71, 0.55);
+    }
+    .turn-banner.done-turn {
+      background: linear-gradient(90deg, rgba(46, 229, 157, 0.18), rgba(12, 22, 39, 0.92) 65%);
+      border-color: rgba(46, 229, 157, 0.55);
+    }
+    .turn-main { display: flex; align-items: center; gap: 12px; }
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--blue);
+      box-shadow: 0 0 12px var(--blue);
+      animation: pulse 1.3s infinite;
+    }
+    .opp-turn .pulse-dot { background: var(--red); box-shadow: 0 0 12px var(--red); }
+    .done-turn .pulse-dot { background: var(--green); box-shadow: 0 0 12px var(--green); animation: none; }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.65; }
+    }
+    .turn-headline { font-size: 14.5px; font-weight: 800; letter-spacing: 0.3px; }
+    .turn-phase { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .pips { display: flex; gap: 3px; align-items: center; }
+    .pip {
+      width: 12px;
+      height: 5px;
+      border-radius: 3px;
+      background: rgba(255,255,255,0.12);
+    }
+    .pip.done-b { background: var(--blue); }
+    .pip.done-r { background: var(--red); }
+    .pip.now { background: var(--gold-bright); height: 7px; box-shadow: 0 0 8px var(--gold); }
+
+    /* 3-Column LoL Client Stage */
+    .arena {
+      display: grid;
+      grid-template-columns: 275px 1fr 275px;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 1180px) {
+      .arena { grid-template-columns: 240px 1fr 240px; }
+    }
+    @media (max-width: 960px) {
+      .arena { grid-template-columns: 1fr; }
+    }
+
+    /* Side Team Towers */
+    .tower {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 12px;
+      backdrop-filter: blur(10px);
+    }
+    .tower.blue-tower { border-top: 3px solid var(--blue); box-shadow: 0 8px 28px rgba(0, 174, 239, 0.08); }
+    .tower.red-tower { border-top: 3px solid var(--red); box-shadow: 0 8px 28px rgba(255, 70, 102, 0.08); }
+
+    .tower-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      margin-bottom: 9px;
     }
-    ul.bullets { list-style: none; display: flex; flex-direction: column; gap: 7px; }
-    ul.bullets li {
-      background: var(--panel-alt);
-      border-left: 3px solid var(--c9);
-      padding: 8px 11px;
-      border-radius: 6px;
-      font-size: 13px;
-    }
-    ul.bullets li.warn { border-left-color: var(--amber); }
-    ul.bullets li.crit { border-left-color: var(--red); background: var(--red-soft); }
-    ul.bullets li.good { border-left-color: var(--green); }
-    .tag-label { font-weight: 700; color: #fff; margin-right: 6px; }
-    .slots-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-    .slot-box {
-      background: var(--panel-alt);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px 10px;
-    }
-    .slot-box h3 { font-size: 12px; margin-bottom: 6px; color: var(--muted); }
-    .chips { display: flex; flex-wrap: wrap; gap: 5px; min-height: 26px; }
-    .chip {
-      font-size: 12px;
-      padding: 4px 8px;
+    .side-tag {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      padding: 3px 8px;
       border-radius: 5px;
-      background: #1b2f4b;
-      border: 1px solid #2b4973;
-      display: inline-flex;
+    }
+    .blue-tower .side-tag { background: rgba(0, 174, 239, 0.18); color: #5cd3ff; }
+    .red-tower .side-tag { background: rgba(255, 70, 102, 0.18); color: #ff859a; }
+    .team-label { font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 165px; }
+
+    /* 5 Ban Portraits Row */
+    .ban-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-bottom: 11px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    .ban-slot {
+      aspect-ratio: 1 / 1;
+      border-radius: 7px;
+      background: #081120;
+      border: 1px solid rgba(255,255,255,0.12);
+      position: relative;
+      overflow: hidden;
+      display: flex;
       align-items: center;
-      gap: 5px;
+      justify-content: center;
+    }
+    .ban-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: grayscale(75%) brightness(0.75);
+    }
+    .ban-slot.filled::after {
+      content: "✕";
+      position: absolute;
+      bottom: 2px;
+      right: 3px;
+      font-size: 10px;
+      font-weight: 900;
+      color: #fff;
+      background: rgba(255, 55, 85, 0.88);
+      width: 15px;
+      height: 15px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ban-empty { font-size: 11px; color: rgba(255,255,255,0.18); font-weight: 700; }
+
+    /* 5 Player Pick Slots */
+    .player-slots { display: flex; flex-direction: column; gap: 8px; }
+    .p-slot {
+      position: relative;
+      height: 82px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: #091324;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      padding: 8px 10px;
+      gap: 10px;
+      transition: all 0.2s ease;
+    }
+    .p-slot .splash-bg {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center 20%;
+      opacity: 0.34;
+      transition: opacity 0.3s ease;
+      z-index: 0;
+    }
+    .p-slot::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(6, 12, 24, 0.92) 15%, rgba(6, 12, 24, 0.52) 100%);
+      z-index: 1;
+    }
+    .blue-tower .p-slot.picked { border-color: rgba(0, 174, 239, 0.55); }
+    .red-tower .p-slot.picked { border-color: rgba(255, 70, 102, 0.55); }
+
+    .p-avatar {
+      position: relative;
+      z-index: 2;
+      width: 52px;
+      height: 52px;
+      border-radius: 9px;
+      background: #0e1c33;
+      border: 1.5px solid rgba(200, 170, 110, 0.45);
+      flex-shrink: 0;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+    .p-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    .p-info { position: relative; z-index: 2; flex: 1; min-width: 0; }
+    .p-top-line { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+    .role-badge {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--gold);
+      letter-spacing: 0.6px;
+    }
+    .p-champ {
+      font-size: 14px;
+      font-weight: 800;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin: 1px 0;
+    }
+    .p-champ.waiting { color: rgba(255,255,255,0.35); font-weight: 600; font-size: 12.5px; }
+    .p-handle { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+
+    .pinch-pill {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 999px;
+    }
+    .pinch-pill.crit {
+      background: rgba(255, 70, 102, 0.24);
+      color: #ff8da1;
+      border: 1px solid rgba(255, 70, 102, 0.6);
+    }
+    .pinch-pill.thin {
+      background: rgba(255, 181, 71, 0.18);
+      color: var(--amber);
+      border: 1px solid rgba(255, 181, 71, 0.45);
+    }
+    .threat-minis {
+      display: flex;
+      gap: 4px;
+      margin-top: 3px;
+      align-items: center;
+    }
+    .threat-minis img {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1px solid var(--gold);
       cursor: pointer;
     }
-    .chip.c9 { background: var(--c9-soft); border-color: var(--c9); color: #bff0ff; }
-    .chip.opp { background: var(--red-soft); border-color: var(--red); color: #ffd1d9; }
-    .chip.locked { opacity: 0.42; text-decoration: line-through; cursor: not-allowed; }
-    .mode-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 9px; align-items: center; }
-    .mode-btn.active { outline: 2px solid var(--c9); background: var(--c9-soft); font-weight: 700; }
-    .champ-grid {
+
+    /* Center Stage */
+    .center-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    /* AI Coach Top 3 Recommendation Strip */
+    .coach-strip {
+      background: var(--panel);
+      border: 1px solid rgba(200, 170, 110, 0.38);
+      border-radius: 13px;
+      padding: 12px 14px;
+      backdrop-filter: blur(10px);
+    }
+    .strip-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .strip-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--gold-bright);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .rec-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 780px) { .rec-grid { grid-template-columns: 1fr; } }
+    .rec-card {
+      position: relative;
+      background: linear-gradient(145deg, rgba(19, 34, 58, 0.95), rgba(10, 19, 34, 0.95));
+      border: 1px solid rgba(0, 174, 239, 0.38);
+      border-radius: 11px;
+      padding: 10px 11px;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .rec-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--gold-bright);
+      box-shadow: 0 8px 22px rgba(0, 174, 239, 0.22);
+    }
+    .rec-card.ban-style { border-color: rgba(255, 181, 71, 0.45); }
+    .rec-card.ban-style:hover {
+      border-color: var(--red);
+      box-shadow: 0 8px 22px rgba(255, 70, 102, 0.22);
+    }
+    .rec-top { display: flex; align-items: center; gap: 10px; }
+    .rec-portrait {
+      width: 50px;
+      height: 50px;
+      border-radius: 9px;
+      border: 1.5px solid var(--gold);
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .rec-badge {
+      display: inline-block;
+      font-size: 9.5px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(0, 174, 239, 0.22);
+      color: #7ce0ff;
+      margin-bottom: 2px;
+    }
+    .ban-style .rec-badge {
+      background: rgba(255, 70, 102, 0.24);
+      color: #ff99ab;
+    }
+    .rec-name { font-size: 14.5px; font-weight: 800; color: #fff; }
+    .rec-role { font-size: 11px; color: var(--gold); font-weight: 700; }
+    .rec-bullets {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 11.5px;
+      color: #c9dcf5;
+    }
+    .rec-bullets li::before { content: "• "; color: var(--blue); font-weight: 900; }
+    .ban-style .rec-bullets li::before { color: var(--amber); }
+
+    /* Summary Card when 20/20 Complete */
+    .summary-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .summary-bullets {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    @media (max-width: 780px) { .summary-bullets { grid-template-columns: 1fr; } }
+    .summary-bullets li {
+      background: rgba(16, 30, 52, 0.9);
+      border-left: 3px solid var(--green);
+      padding: 9px 11px;
+      border-radius: 8px;
+      font-size: 12.5px;
+    }
+
+    /* Visual Champion Portrait Grid */
+    .pool-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 12px 14px;
+    }
+    .filter-bar {
       display: flex;
       flex-wrap: wrap;
-      gap: 5px;
-      max-height: 210px;
-      overflow-y: auto;
-      padding-right: 4px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 11px;
     }
-    .drawer { display: none; margin-bottom: 13px; }
-    .drawer.open { display: block; }
+    .role-tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+    .r-tab {
+      background: #0a1425;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 11px;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .r-tab.active {
+      background: rgba(0, 174, 239, 0.2);
+      color: #fff;
+      border-color: var(--blue);
+    }
+    .search-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .fearless-pill {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(200, 170, 110, 0.16);
+      border: 1px solid rgba(200, 170, 110, 0.45);
+      color: var(--gold-bright);
+    }
+
+    .portrait-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+      gap: 8px;
+      max-height: 410px;
+      overflow-y: auto;
+      padding: 2px 4px 4px 2px;
+    }
+    .c-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.14s ease;
+    }
+    .c-tile:hover:not(.disabled) { transform: translateY(-3px); }
+    .c-img-box {
+      position: relative;
+      width: 58px;
+      height: 58px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1.5px solid rgba(255,255,255,0.16);
+      background: #0a1322;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .c-tile:hover:not(.disabled) .c-img-box {
+      border-color: var(--gold-bright);
+      box-shadow: 0 0 14px rgba(0, 174, 239, 0.45);
+    }
+    .c-img-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .c-name {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #d6e6ff;
+      text-align: center;
+      max-width: 66px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .c-tile.disabled { cursor: not-allowed; }
+    .c-tile.disabled .c-img-box img { filter: grayscale(92%) brightness(0.38); }
+    .c-tile.disabled .c-name { color: rgba(138, 164, 197, 0.48); }
+
+    .tile-tag {
+      position: absolute;
+      inset: auto 2px 2px 2px;
+      font-size: 9px;
+      font-weight: 900;
+      text-align: center;
+      padding: 1.5px 3px;
+      border-radius: 4px;
+      letter-spacing: 0.3px;
+    }
+    .tag-fearless {
+      background: rgba(200, 170, 110, 0.92);
+      color: #0b0f17;
+    }
+    .tag-ban {
+      background: rgba(255, 60, 90, 0.9);
+      color: #fff;
+    }
+    .tag-pick {
+      background: rgba(0, 174, 239, 0.9);
+      color: #03101c;
+    }
+
     @media print {
-      body { background: #fff; color: #111; padding: 0; }
-      .no-print { display: none !important; }
-      .card { border: 1px solid #ccc; background: #fff; break-inside: avoid; }
-      ul.bullets li { background: #f7f9fc; color: #111; }
-      .tag-label, h1, .card h2 { color: #000; }
+      body { background: #fff; color: #111; }
+      .no-print, .pool-card { display: none !important; }
+      .tower, .coach-strip, .topbar, .turn-banner { background: #fff; color: #111; border: 1px solid #ccc; }
+      .p-slot::before { background: rgba(255,255,255,0.85); }
+      .p-champ, .team-label, .turn-headline { color: #000; }
     }
   </style>
 </head>
 <body>
-  <header>
+
+  <!-- Top Broadcast Header -->
+  <header class="topbar">
     <div class="brand">
-      <span class="badge-c9">CLOUD9 KIA</span>
+      <div class="c9-crest">CLOUD9 KIA</div>
       <div>
-        <h1>RiftBrief — 1-Page Macro Scout & Bo5 Fearless Draft</h1>
-        <div id="corpusSub" class="sub">Official 2025–2026 GRID LoL Telemetry • Stage-ready bullet points</div>
+        <div class="brand-title">RiftBrief — Bo5 Fearless Draft Simulator</div>
+        <div id="subMeta" class="brand-sub">728 Official GRID Pro Series • Auto Opponent AI</div>
       </div>
     </div>
-    <div class="controls no-print">
-      <span id="gridStatusPill" class="grid-pill">GRID 2026 Data</span>
-      <button id="timerBtn" onclick="toggleStageTimer()">30s Stage Clock</button>
-      <button onclick="copyShareUrl()">Copy Scrim Link</button>
-      <button onclick="toggleGridDrawer()">Live API</button>
-      <button class="primary" onclick="window.print()">Print 1-Page Stage Card</button>
+
+    <!-- Bo5 Game Tabs -->
+    <div class="bo5-tabs" id="bo5Tabs">
+      <button class="g-tab" onclick="switchBo5Game(0)">Game 1</button>
+      <button class="g-tab" onclick="switchBo5Game(1)">Game 2</button>
+      <button class="g-tab" onclick="switchBo5Game(2)">Game 3</button>
+      <button class="g-tab active" onclick="switchBo5Game(3)">Game 4 🔥</button>
+      <button class="g-tab" onclick="switchBo5Game(4)">Game 5 🔥</button>
+    </div>
+
+    <div class="toolbar no-print">
+      <select id="opponentSelect" title="Choose Opponent Team"></select>
+      <select id="sideSelect" title="Cloud9 Kia Side">
+        <option value="BLUE">Cloud9: Blue Side</option>
+        <option value="RED">Cloud9: Red Side</option>
+      </select>
+      <button id="aiToggleBtn" class="btn toggle-on" onclick="toggleAutoAi()">Opponent AI: Auto</button>
+      <button class="btn" onclick="undoLastAction()">Undo</button>
+      <button class="btn" onclick="resetCurrentGame()">Reset Game</button>
     </div>
   </header>
 
-  <div class="series-bar no-print">
-    <span class="sub" style="font-weight:700;color:#fff;">Opponent:</span>
-    <select id="opponentSelect"></select>
-    <span class="sub" style="font-weight:700;color:#fff;">Real GRID Series Replay:</span>
-    <select id="seriesSelect" style="min-width:270px;"></select>
-    <select id="gameSelect"></select>
-    <select id="sideSelect">
-      <option value="BLUE">Cloud9 Kia: Blue Side</option>
-      <option value="RED">Cloud9 Kia: Red Side</option>
-    </select>
+  <!-- Live Turn Ticker -->
+  <div id="turnBanner" class="turn-banner">
+    <div class="turn-main">
+      <div class="pulse-dot"></div>
+      <div>
+        <div id="turnHeadline" class="turn-headline">Loading Draft Lobby...</div>
+        <div id="turnSub" class="turn-phase">Preparing 2026 GRID rosters</div>
+      </div>
+    </div>
+    <div id="turnPips" class="pips no-print"></div>
   </div>
 
-  <section id="gridDrawer" class="card drawer no-print">
-    <h2>Optional Live GRID GraphQL Key (api-op.grid.gg / api.grid.gg)</h2>
-    <div class="controls" style="margin-bottom:10px;">
-      <input id="gridKeyInput" type="password" placeholder="Paste GRID x-api-key (kept strictly on local server)" style="min-width:280px;" />
-      <select id="gridTierSelect">
-        <option value="open">Open Access (api-op.grid.gg)</option>
-        <option value="commercial">Hackathon / Full (api.grid.gg)</option>
-      </select>
-      <button class="primary" onclick="saveGridKey()">Connect & Query GraphQL</button>
-    </div>
-    <ul id="gridSeriesList" class="bullets"></ul>
-  </section>
+  <!-- 3-Column LoL Client Stage -->
+  <main class="arena">
+    <!-- LEFT: BLUE SIDE TOWER -->
+    <section class="tower blue-tower">
+      <div class="tower-head">
+        <span class="side-tag">BLUE SIDE</span>
+        <span id="blueTeamName" class="team-label">Cloud9 Kia</span>
+      </div>
+      <div id="blueBans" class="ban-row"></div>
+      <div id="blueSlots" class="player-slots"></div>
+    </section>
 
-  <div class="layout">
-    <div>
-      <section class="card">
-        <h2>
-          <span>Opponent Macro & Draft Scouting (4 Stage Bullets)</span>
-          <span id="matchesBadge" class="sub"></span>
-        </h2>
-        <ul id="macroBullets" class="bullets"></ul>
-      </section>
-
-      <section class="card">
-        <h2>
-          <span>Fearless Role Pinch Radar</span>
-          <span id="gameBadge" class="sub"></span>
-        </h2>
-        <ul id="pinchBullets" class="bullets"></ul>
-      </section>
-
-      <section class="card">
-        <h2><span>Top 3 Recommended Bans (Click to Lock Ban)</span></h2>
-        <ul id="banBullets" class="bullets"></ul>
-      </section>
-    </div>
-
-    <div>
-      <section class="card">
-        <h2>
-          <span>Top 4 Next Cloud9 Kia Picks (Click to Lock Pick)</span>
-          <button class="no-print" onclick="resetCurrentDraft()" style="padding:3px 9px;font-size:12px;">Clear Current Picks/Bans</button>
-        </h2>
-        <ul id="pickBullets" class="bullets" style="margin-bottom:9px;"></ul>
-        <ul id="compBullets" class="bullets"></ul>
-      </section>
-
-      <section class="card">
-        <h2>
-          <span>Live Bo5 Fearless Draft Board (Auto-Saved)</span>
-          <span id="lockedCountBadge" class="sub"></span>
-        </h2>
-
-        <div class="slot-box" style="margin-bottom:9px;">
-          <h3>Fearless Locked from Prior Games in Series (Locked for Both Teams)</h3>
-          <div id="fearlessLockedChips" class="chips"></div>
+    <!-- CENTER: AI COACH CARDS + HD PORTRAIT GRID -->
+    <section class="center-stage">
+      <div class="coach-strip">
+        <div class="strip-header">
+          <div id="coachStripTitle" class="strip-title">★ AI Coach — Top 3 Recommended Moves (1-Click Lock)</div>
+          <span id="seriesContextLabel" class="brand-sub"></span>
         </div>
+        <div id="coachStripBody"></div>
+      </div>
 
-        <div class="slot-box" style="margin-bottom:9px;">
-          <h3>Current Game Bans (Click chip to undo)</h3>
-          <div id="banChips" class="chips"></div>
-        </div>
-
-        <div class="slots-row">
-          <div class="slot-box">
-            <h3>Cloud9 Kia Picks (Click chip to undo)</h3>
-            <div id="c9Chips" class="chips"></div>
+      <div class="pool-card no-print">
+        <div class="filter-bar">
+          <div class="role-tabs" id="roleTabs">
+            <button class="r-tab active" data-role="ALL" onclick="setRoleFilter('ALL')">ALL</button>
+            <button class="r-tab" data-role="TOP" onclick="setRoleFilter('TOP')">TOP</button>
+            <button class="r-tab" data-role="JGL" onclick="setRoleFilter('JGL')">JUNGLE</button>
+            <button class="r-tab" data-role="MID" onclick="setRoleFilter('MID')">MID</button>
+            <button class="r-tab" data-role="BOT" onclick="setRoleFilter('BOT')">BOT</button>
+            <button class="r-tab" data-role="SUP" onclick="setRoleFilter('SUP')">SUPPORT</button>
           </div>
-          <div class="slot-box">
-            <h3>Opponent Picks (Click chip to undo)</h3>
-            <div id="oppChips" class="chips"></div>
+          <div class="search-wrap">
+            <span id="fearlessPill" class="fearless-pill">🔒 0 Fearless Locked</span>
+            <label style="font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:4px;cursor:pointer;">
+              <input type="checkbox" id="hideLockedChk" onchange="renderPortraitGrid()" /> Hide Locked
+            </label>
+            <input id="champSearch" type="text" placeholder="Search champion..." oninput="renderPortraitGrid()" style="width:145px;" />
           </div>
         </div>
+        <div id="portraitGrid" class="portrait-grid"></div>
+      </div>
+    </section>
 
-        <div class="no-print">
-          <div class="mode-bar">
-            <button id="mode_c9" class="mode-btn active" onclick="setClickMode('c9')">+ Cloud9 Pick</button>
-            <button id="mode_opp" class="mode-btn" onclick="setClickMode('opp')">+ Opponent Pick</button>
-            <button id="mode_ban" class="mode-btn" onclick="setClickMode('ban')">+ Ban</button>
-            <select id="roleFilter" onchange="renderChampionPool()">
-              <option value="ALL">All Roles</option>
-              <option value="TOP">TOP</option>
-              <option value="JGL">JGL</option>
-              <option value="MID">MID</option>
-              <option value="BOT">BOT</option>
-              <option value="SUP">SUP</option>
-            </select>
-            <input id="champSearch" type="text" placeholder="Search 155 champs..." oninput="renderChampionPool()" style="width:155px;" />
-          </div>
-          <div id="champPool" class="champ-grid"></div>
-        </div>
-      </section>
-    </div>
-  </div>
+    <!-- RIGHT: RED SIDE TOWER -->
+    <section class="tower red-tower">
+      <div class="tower-head">
+        <span id="redTeamName" class="team-label">Opponent</span>
+        <span class="side-tag">RED SIDE</span>
+      </div>
+      <div id="redBans" class="ban-row"></div>
+      <div id="redSlots" class="player-slots"></div>
+    </section>
+  </main>
 
   <script>
-    const STORAGE_KEY = "c9_riftbrief_state_v2";
+    const STORAGE_KEY = "c9_riftbrief_arena_v3";
     let appStatus = null;
-    let loadedSeriesGames = [];
-    let currentBans = [];
-    let c9Picks = [];
-    let oppPicks = [];
-    let clickMode = "c9";
-    let latestDraft = null;
-    let timerHandle = null;
-    let timerSec = 30;
+    let baseSeriesHistory = []; // Real historical games from GRID for the selected matchup
+    let customFinishedGames = []; // Games completed interactively during a live Bo5 run
+    let activeGameIndex = 3; // 0 = Game 1 ... 3 = Game 4 (shows Fearless locks right away!)
+    let draftActions = []; // [{side, action, champ_id}]
+    let roleFilter = "ALL";
+    let autoOpponentAi = true;
+    let aiPendingTimer = null;
+    let latestState = null;
 
-    function toggleStageTimer() {
-      const btn = document.getElementById("timerBtn");
-      if (timerHandle) {
-        clearInterval(timerHandle);
-        timerHandle = null;
-        btn.classList.remove("timer-hot");
-        btn.textContent = "30s Stage Clock";
-        return;
+    function clearPendingAi() {
+      if (aiPendingTimer) {
+        clearTimeout(aiPendingTimer);
+        aiPendingTimer = null;
       }
-      timerSec = 30;
-      btn.classList.add("timer-hot");
-      btn.textContent = `Stage Clock: ${timerSec}s`;
-      timerHandle = setInterval(() => {
-        timerSec = timerSec > 0 ? timerSec - 1 : 30;
-        btn.textContent = `Stage Clock: ${timerSec}s`;
-      }, 1000);
     }
 
-    function setClickMode(mode) {
-      clickMode = mode;
-      ["c9", "opp", "ban"].forEach(m => {
-        document.getElementById("mode_" + m).classList.toggle("active", m === mode);
+    function toggleAutoAi() {
+      autoOpponentAi = !autoOpponentAi;
+      const btn = document.getElementById("aiToggleBtn");
+      btn.textContent = autoOpponentAi ? "Opponent AI: Auto" : "Opponent AI: Manual";
+      btn.classList.toggle("toggle-on", autoOpponentAi);
+      if (autoOpponentAi) maybeTriggerOpponentAi();
+    }
+
+    function setRoleFilter(role) {
+      roleFilter = role;
+      document.querySelectorAll("#roleTabs .r-tab").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.role === role);
+      });
+      renderPortraitGrid();
+    }
+
+    function getEffectivePreviousGames() {
+      const merged = [...baseSeriesHistory];
+      customFinishedGames.forEach(cg => {
+        merged[cg.game - 1] = cg;
+      });
+      return merged.slice(0, activeGameIndex);
+    }
+
+    function updateBo5TabStyles() {
+      const buttons = document.querySelectorAll("#bo5Tabs .g-tab");
+      const maxAvailable = Math.max(baseSeriesHistory.length, customFinishedGames.length);
+      buttons.forEach((b, idx) => {
+        b.classList.toggle("active", idx === activeGameIndex);
+        const locks = Math.min(idx, maxAvailable) * 10;
+        b.textContent = idx === 0 ? "Game 1" : `Game ${idx + 1} (${locks}🔒)`;
       });
     }
 
-    function persistState() {
-      const st = {
-        opp: document.getElementById("opponentSelect").value,
-        sid: document.getElementById("seriesSelect").value,
-        gidx: document.getElementById("gameSelect").value,
-        side: document.getElementById("sideSelect").value,
-        bans: currentBans,
-        c9: c9Picks,
-        oppP: oppPicks
-      };
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); } catch (e) {}
-      window.history.replaceState(null, "", "#" + encodeURIComponent(JSON.stringify(st)));
+    async function switchBo5Game(idx) {
+      clearPendingAi();
+      activeGameIndex = idx;
+      draftActions = [];
+      updateBo5TabStyles();
+      await refreshArena();
     }
 
-    function readSavedState() {
-      if (window.location.hash && window.location.hash.length > 2) {
-        try { return JSON.parse(decodeURIComponent(window.location.hash.slice(1))); } catch (e) {}
+    function undoLastAction() {
+      clearPendingAi();
+      if (!draftActions.length) return;
+      draftActions.pop();
+      // If Auto AI is on and the previous action was Opponent AI, pop back to Cloud9's turn
+      const c9Side = document.getElementById("sideSelect").value;
+      while (autoOpponentAi && draftActions.length > 0 && draftActions[draftActions.length - 1].side !== c9Side) {
+        draftActions.pop();
       }
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? JSON.parse(raw) : null;
-      } catch (e) { return null; }
+      refreshArena();
     }
 
-    async function copyShareUrl() {
-      persistState();
-      try {
-        await navigator.clipboard.writeText(window.location.href);
-        alert("Scrim draft URL copied to clipboard!");
-      } catch (e) {}
+    function resetCurrentGame() {
+      clearPendingAi();
+      draftActions = [];
+      refreshArena();
     }
 
-    function toggleGridDrawer() {
-      const el = document.getElementById("gridDrawer");
-      el.classList.toggle("open");
-      if (el.classList.contains("open")) loadGridSeries();
-    }
+    async function lockChampion(champId) {
+      if (!latestState || latestState.turn.complete) return;
+      if (latestState.unavailable_ids.includes(champId)) return;
+      if (autoOpponentAi && latestState.turn.actor === "OPPONENT") return;
 
-    async function loadGridSeries() {
-      const res = await fetch("/api/grid/series");
-      const data = await res.json();
-      const ul = document.getElementById("gridSeriesList");
-      ul.innerHTML = "";
-      (data.series || []).forEach(s => {
-        const li = document.createElement("li");
-        li.innerHTML = `<span class="tag-label">[${data.source}]</span> ${s.tournament}: ${(s.teams || []).join(" vs ")} (${s.id})`;
-        ul.appendChild(li);
+      draftActions.push({
+        side: latestState.turn.side,
+        action: latestState.turn.action,
+        champ_id: champId
       });
+      await refreshArena();
     }
 
-    async function saveGridKey() {
-      const api_key = document.getElementById("gridKeyInput").value;
-      const tier = document.getElementById("gridTierSelect").value;
-      await fetch("/api/grid/key", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({api_key, tier})
+    async function advanceToNextBo5Game() {
+      if (!latestState || !latestState.turn.complete) return;
+      const c9Picked = latestState.c9_slots.map(s => s.champ_id).filter(Boolean);
+      const oppPicked = latestState.opp_slots.map(s => s.champ_id).filter(Boolean);
+      const gNum = activeGameIndex + 1;
+      customFinishedGames = customFinishedGames.filter(g => g.game !== gNum);
+      customFinishedGames.push({
+        game: gNum,
+        c9_picks: c9Picked,
+        opp_picks: oppPicked
       });
-      await loadGridSeries();
+      activeGameIndex = Math.min(4, activeGameIndex + 1);
+      draftActions = [];
+      updateBo5TabStyles();
+      await refreshArena();
     }
 
-    function resetCurrentDraft() {
-      currentBans = [];
-      c9Picks = [];
-      oppPicks = [];
-      refreshDraftOnly();
-    }
-
-    async function loadSeriesDropdown(oppId, preferredSid, preferredGidx) {
-      const res = await fetch(`/api/series_list?opponent=${encodeURIComponent(oppId)}`);
-      const data = await res.json();
-      const sel = document.getElementById("seriesSelect");
-      sel.innerHTML = "";
-      (data.series || []).forEach(s => {
-        const opt = document.createElement("option");
-        opt.value = s.series_id;
-        opt.textContent = s.label;
-        sel.appendChild(opt);
-      });
-      if (preferredSid && [...sel.options].some(o => o.value === preferredSid)) {
-        sel.value = preferredSid;
+    async function loadOpponentSeries(oppId) {
+      const listRes = await fetch(`/api/series_list?opponent=${encodeURIComponent(oppId)}`);
+      const listData = await listRes.json();
+      const topSeries = (listData.series || [])[0];
+      if (topSeries) {
+        document.getElementById("seriesContextLabel").textContent = `Pro Series Base: ${topSeries.label}`;
+        const histRes = await fetch(`/api/series_history?series_id=${encodeURIComponent(topSeries.series_id)}&opponent=${encodeURIComponent(oppId)}`);
+        const histData = await histRes.json();
+        baseSeriesHistory = histData.games || [];
+      } else {
+        baseSeriesHistory = [];
+        document.getElementById("seriesContextLabel").textContent = "";
       }
-      await loadSelectedSeriesHistory(preferredGidx);
+      customFinishedGames = [];
+      // Default to Game 4 if we have >=3 games in the series (instant Fearless showcase!), else latest+1
+      activeGameIndex = Math.min(3, baseSeriesHistory.length);
+      draftActions = [];
+      updateBo5TabStyles();
+      await refreshArena();
     }
 
-    async function loadSelectedSeriesHistory(preferredGidx) {
+    async function refreshArena() {
+      clearPendingAi();
       const oppId = document.getElementById("opponentSelect").value;
-      const sid = document.getElementById("seriesSelect").value;
-      const res = await fetch(`/api/series_history?series_id=${encodeURIComponent(sid)}&opponent=${encodeURIComponent(oppId)}`);
-      const data = await res.json();
-      loadedSeriesGames = data.games || [];
+      const c9Side = document.getElementById("sideSelect").value;
+      const prevGames = getEffectivePreviousGames();
 
-      const gsel = document.getElementById("gameSelect");
-      gsel.innerHTML = "";
-      const maxG = Math.min(5, loadedSeriesGames.length + 1);
-      for (let i = 0; i < maxG; i++) {
-        const opt = document.createElement("option");
-        opt.value = String(i);
-        opt.textContent = `Drafting Game ${i + 1} (${i * 10} Fearless Locks)`;
-        gsel.appendChild(opt);
-      }
-      const defaultIdx = preferredGidx !== undefined ? String(preferredGidx) : String(Math.min(loadedSeriesGames.length, maxG - 1));
-      if ([...gsel.options].some(o => o.value === defaultIdx)) {
-        gsel.value = defaultIdx;
-      }
-    }
-
-    async function loadOpponentAndRefresh(preferredSid, preferredGidx, keepPicks) {
-      const oppId = document.getElementById("opponentSelect").value;
-      const scoutPromise = fetch(`/api/scouting?opponent=${encodeURIComponent(oppId)}`).then(r => r.json());
-      await loadSeriesDropdown(oppId, preferredSid, preferredGidx);
-      const scout = await scoutPromise;
-
-      document.getElementById("matchesBadge").textContent = `${scout.matches_analyzed} valid GRID games (${scout.telemetry_games} zstd feeds)`;
-      const macroUl = document.getElementById("macroBullets");
-      macroUl.innerHTML = "";
-      scout.headline_bullets.forEach(b => {
-        const li = document.createElement("li");
-        li.innerHTML = `<span class="tag-label">• ${b.label}:</span>${b.detail}`;
-        macroUl.appendChild(li);
-      });
-
-      if (!keepPicks) {
-        currentBans = [];
-        c9Picks = [];
-        oppPicks = [];
-      }
-      await refreshDraftOnly();
-    }
-
-    async function refreshDraftOnly() {
-      const oppId = document.getElementById("opponentSelect").value;
-      const gCount = parseInt(document.getElementById("gameSelect").value, 10) || 0;
-      const prevGames = loadedSeriesGames.slice(0, gCount);
-
-      const prevLocked = new Set();
-      prevGames.forEach(g => {
-        (g.c9_picks || []).forEach(c => prevLocked.add(c));
-        (g.opp_picks || []).forEach(c => prevLocked.add(c));
-      });
-      currentBans = currentBans.filter(c => !prevLocked.has(c));
-      c9Picks = c9Picks.filter(c => !prevLocked.has(c));
-      oppPicks = oppPicks.filter(c => !prevLocked.has(c));
-
-      const draftRes = await fetch("/api/draft/analyze", {
+      const res = await fetch("/api/draft/analyze", {
         method: "POST",
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify({
           opponent_id: oppId,
           previous_games: prevGames,
-          current_bans: currentBans,
-          c9_picks: c9Picks,
-          opp_picks: oppPicks,
-          c9_side: document.getElementById("sideSelect").value
+          c9_side: c9Side,
+          draft_actions: draftActions
         })
       });
-      latestDraft = await draftRes.json();
-      renderDraft(latestDraft);
-      persistState();
+      latestState = await res.json();
+      renderArena(latestState);
+      saveLocal();
+      maybeTriggerOpponentAi();
     }
 
-    function renderDraft(d) {
-      document.getElementById("gameBadge").textContent = `Game ${d.game_number} • ${d.c9_side} Side`;
-      document.getElementById("lockedCountBadge").textContent = `${d.fearless_locked_count} Champs Fearless-Locked`;
+    function maybeTriggerOpponentAi() {
+      if (!autoOpponentAi || !latestState) return;
+      if (latestState.turn.complete) return;
+      if (latestState.turn.actor === "OPPONENT" && latestState.opponent_ai_move) {
+        const mv = latestState.opponent_ai_move;
+        aiPendingTimer = setTimeout(async () => {
+          draftActions.push({
+            side: mv.side,
+            action: mv.action,
+            champ_id: mv.champ_id
+          });
+          await refreshArena();
+        }, 550);
+      }
+    }
 
-      const pinchUl = document.getElementById("pinchBullets");
-      pinchUl.innerHTML = "";
-      if (!d.pinch_alerts.length) {
-        const li = document.createElement("li");
-        li.textContent = "• All unfilled opponent roles still hold 3+ S/A comfort picks — target high-win-rate comfort bans below.";
-        pinchUl.appendChild(li);
+    function renderArena(d) {
+      const c9IsBlue = d.c9_side === "BLUE";
+      document.getElementById("blueTeamName").textContent = c9IsBlue ? "Cloud9 Kia" : d.opponent_name;
+      document.getElementById("redTeamName").textContent = c9IsBlue ? d.opponent_name : "Cloud9 Kia";
+      document.getElementById("fearlessPill").textContent = `🔒 ${d.fearless_locked_count} Fearless Locked`;
+
+      // Turn Banner
+      const banner = document.getElementById("turnBanner");
+      banner.className = "turn-banner";
+      const hl = document.getElementById("turnHeadline");
+      const sub = document.getElementById("turnSub");
+
+      if (d.turn.complete) {
+        banner.classList.add("done-turn");
+        hl.textContent = `GAME ${d.game_number} DRAFT COMPLETE — READY FOR STAGE`;
+        sub.textContent = `All 10 bans & 10 picks locked • ${d.fearless_locked_count} prior Fearless locks respected`;
+      } else if (d.turn.actor === "C9") {
+        if (d.turn.action === "BAN") banner.classList.add("ban-turn");
+        const verb = d.turn.action === "BAN" ? "BAN A CHAMPION" : "PICK A CHAMPION";
+        hl.textContent = `YOUR TURN (CLOUD9 KIA) — ${verb}`;
+        sub.textContent = `Step ${d.turn.step_number} of 20 • ${d.turn.phase} • Click any Top-3 AI Card or Portrait below`;
       } else {
-        d.pinch_alerts.forEach(p => {
-          const li = document.createElement("li");
-          li.className = p.severity === "CRITICAL_PINCH" ? "crit" : "warn";
-          if (p.target_champ) {
-            li.style.cursor = "pointer";
-            li.title = "Click to ban pinch target";
-            li.onclick = () => addChampTo("ban", p.target_champ);
-          }
-          li.textContent = "• " + p.bullet;
-          pinchUl.appendChild(li);
-        });
+        banner.classList.add("opp-turn");
+        hl.textContent = autoOpponentAi
+          ? `${d.opponent_name.toUpperCase()} AI IS ${d.turn.action === "BAN" ? "BANNING" : "PICKING"}...`
+          : `${d.opponent_name.toUpperCase()}'S TURN — ${d.turn.action} A CHAMPION`;
+        sub.textContent = `Step ${d.turn.step_number} of 20 • ${d.turn.phase} • Driven by 2026 GRID pro tendencies`;
       }
 
-      const banUl = document.getElementById("banBullets");
-      banUl.innerHTML = "";
-      d.recommended_bans.forEach(b => {
-        const li = document.createElement("li");
-        li.className = "warn";
-        li.style.cursor = "pointer";
-        li.onclick = () => addChampTo("ban", b.id);
-        li.textContent = "• " + b.bullet;
-        banUl.appendChild(li);
-      });
-
-      const pickUl = document.getElementById("pickBullets");
-      pickUl.innerHTML = "";
-      d.recommended_picks.forEach(p => {
-        const li = document.createElement("li");
-        li.className = "good";
-        li.style.cursor = "pointer";
-        li.onclick = () => addChampTo("c9", p.id);
-        li.textContent = "• " + p.bullet;
-        pickUl.appendChild(li);
-      });
-
-      const compUl = document.getElementById("compBullets");
-      compUl.innerHTML = "";
-      (d.comp_notes || []).forEach(n => {
-        const li = document.createElement("li");
-        li.textContent = "• " + n;
-        compUl.appendChild(li);
-      });
-
-      const lockedDiv = document.getElementById("fearlessLockedChips");
-      lockedDiv.innerHTML = d.fearless_locked.length ? "" : "<span class='sub'>None (Game 1)</span>";
-      d.fearless_locked.forEach(c => {
-        const s = document.createElement("span");
-        s.className = "chip locked";
-        s.textContent = `${c.name} (${c.roles[0]})`;
-        lockedDiv.appendChild(s);
-      });
-
-      const nameMap = {};
-      d.available_champions.forEach(c => { nameMap[c.id] = `${c.name} (${c.roles[0]})`; });
-
-      renderEditableChips("banChips", currentBans, nameMap, "", id => {
-        currentBans = currentBans.filter(x => x !== id); refreshDraftOnly();
-      });
-      renderEditableChips("c9Chips", c9Picks, nameMap, "c9", id => {
-        c9Picks = c9Picks.filter(x => x !== id); refreshDraftOnly();
-      });
-      renderEditableChips("oppChips", oppPicks, nameMap, "opp", id => {
-        oppPicks = oppPicks.filter(x => x !== id); refreshDraftOnly();
-      });
-
-      renderChampionPool();
-    }
-
-    function renderEditableChips(elId, list, nameMap, cls, onRemove) {
-      const box = document.getElementById(elId);
-      box.innerHTML = list.length ? "" : "<span class='sub'>None</span>";
-      list.forEach(id => {
-        const s = document.createElement("span");
-        s.className = "chip " + cls;
-        s.textContent = (nameMap[id] || id) + " ×";
-        s.onclick = () => onRemove(id);
-        box.appendChild(s);
-      });
-    }
-
-    function addChampTo(target, id) {
-      if (!latestDraft || latestDraft.unavailable_ids.includes(id)) return;
-      if (target === "c9" && c9Picks.length < 5) c9Picks.push(id);
-      if (target === "opp" && oppPicks.length < 5) oppPicks.push(id);
-      if (target === "ban" && currentBans.length < 10) currentBans.push(id);
-      refreshDraftOnly();
-    }
-
-    function renderChampionPool() {
-      if (!latestDraft) return;
-      const role = document.getElementById("roleFilter").value;
-      const q = (document.getElementById("champSearch").value || "").trim().toLowerCase();
-      const pool = document.getElementById("champPool");
-      pool.innerHTML = "";
-      latestDraft.available_champions.forEach(c => {
-        if (role !== "ALL" && !c.roles.includes(role)) return;
-        if (q && !c.name.toLowerCase().includes(q)) return;
-        const btn = document.createElement("span");
-        btn.className = "chip" + (c.unavailable ? " locked" : "");
-        btn.textContent = `${c.name} · ${c.roles[0]}`;
-        if (!c.unavailable) {
-          btn.onclick = () => addChampTo(clickMode, c.id);
+      // 20 Progress Pips
+      const pipsDiv = document.getElementById("turnPips");
+      pipsDiv.innerHTML = "";
+      for (let i = 0; i < 20; i++) {
+        const p = document.createElement("span");
+        p.className = "pip";
+        if (i < draftActions.length) {
+          p.classList.add(draftActions[i].side === "BLUE" ? "done-b" : "done-r");
+        } else if (i === draftActions.length && !d.turn.complete) {
+          p.classList.add("now");
         }
-        pool.appendChild(btn);
+        pipsDiv.appendChild(p);
+      }
+
+      // Bans
+      renderBanRow("blueBans", d.blue_bans);
+      renderBanRow("redBans", d.red_bans);
+
+      // Left & Right 5 Player Slots
+      const blueSlots = c9IsBlue ? d.c9_slots : d.opp_slots;
+      const redSlots = c9IsBlue ? d.opp_slots : d.c9_slots;
+      renderPlayerTower("blueSlots", blueSlots, !c9IsBlue, d);
+      renderPlayerTower("redSlots", redSlots, c9IsBlue, d);
+
+      // AI Coach Top Strip
+      renderCoachStrip(d);
+
+      // 155 Portrait Grid
+      renderPortraitGrid();
+    }
+
+    function renderBanRow(elId, bans) {
+      const box = document.getElementById(elId);
+      box.innerHTML = "";
+      for (let i = 0; i < 5; i++) {
+        const slot = document.createElement("div");
+        const b = bans[i];
+        slot.className = "ban-slot" + (b ? " filled" : "");
+        if (b) {
+          slot.title = `Banned: ${b.name}`;
+          slot.innerHTML = `<img src="${b.icon}" alt="${b.name}" loading="lazy" />`;
+        } else {
+          slot.innerHTML = `<span class="ban-empty">BAN</span>`;
+        }
+        box.appendChild(slot);
+      }
+    }
+
+    function renderPlayerTower(elId, slots, isOpponentTower, d) {
+      const box = document.getElementById(elId);
+      box.innerHTML = "";
+      slots.forEach(s => {
+        const card = document.createElement("div");
+        card.className = "p-slot" + (s.picked ? " picked" : "");
+        const splashHtml = s.picked && s.splash
+          ? `<div class="splash-bg" style="background-image:url('${s.splash}')"></div>`
+          : "";
+        const avatarHtml = s.picked && s.icon
+          ? `<div class="p-avatar"><img src="${s.icon}" alt="${s.champ_name}" /></div>`
+          : `<div class="p-avatar">${s.role}</div>`;
+
+        let pinchHtml = "";
+        let threatsHtml = "";
+        if (isOpponentTower && !s.picked) {
+          if (s.pool_state === "PINCHED") {
+            pinchHtml = `<span class="pinch-pill crit">🔥 ${s.remaining_sa} Left!</span>`;
+          } else if (s.pool_state === "THIN") {
+            pinchHtml = `<span class="pinch-pill thin">${s.remaining_sa} Comfort</span>`;
+          }
+          if (s.top_threats && s.top_threats.length) {
+            const imgs = s.top_threats.map(t =>
+              `<img src="${t.icon}" title="Comfort Threat: ${t.name} (Click during Ban)" onclick="lockChampion('${t.id}')" />`
+            ).join("");
+            threatsHtml = `<div class="threat-minis">${imgs}</div>`;
+          }
+        }
+
+        card.innerHTML = `
+          ${splashHtml}
+          ${avatarHtml}
+          <div class="p-info">
+            <div class="p-top-line">
+              <span class="role-badge">${s.role}</span>
+              ${pinchHtml}
+            </div>
+            <div class="p-champ ${s.picked ? "" : "waiting"}">${s.picked ? s.champ_name : "Selecting..."}</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="p-handle">${s.player}</span>
+              ${threatsHtml}
+            </div>
+          </div>
+        `;
+        box.appendChild(card);
       });
+    }
+
+    function renderCoachStrip(d) {
+      const titleEl = document.getElementById("coachStripTitle");
+      const bodyEl = document.getElementById("coachStripBody");
+
+      if (d.turn.complete) {
+        titleEl.textContent = `✓ Game ${d.game_number} Complete — Stage Summary`;
+        const bullets = (d.post_summary || []).map(b => `<li>• ${b}</li>`).join("");
+        const nextBtn = d.game_number < 5
+          ? `<button class="btn gold" onclick="advanceToNextBo5Game()">Lock Game ${d.game_number} & Start Game ${d.game_number + 1} (+10 Fearless Locks 🔒) →</button>`
+          : `<span class="fearless-pill">Bo5 Series Complete (5/5 Games)</span>`;
+        bodyEl.innerHTML = `
+          <div class="summary-box">
+            <ul class="summary-bullets">${bullets}</ul>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;" class="no-print">
+              ${nextBtn}
+              <button class="btn cyan" onclick="window.print()">Print 1-Page Stage Card</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const isBan = d.turn.action === "BAN";
+      titleEl.textContent = isBan
+        ? "★ AI Coach — Top 3 Priority Bans (Click Any Card to Ban)"
+        : "★ AI Coach — Top 3 Cloud9 Kia Picks (Click Any Card to Pick)";
+
+      const cards = (d.top_cards || []).slice(0, 3);
+      bodyEl.innerHTML = `<div class="rec-grid"></div>`;
+      const grid = bodyEl.querySelector(".rec-grid");
+
+      cards.forEach(c => {
+        const div = document.createElement("div");
+        div.className = "rec-card" + (isBan ? " ban-style" : "");
+        div.onclick = () => lockChampion(c.id);
+        const lis = (c.bullets || []).map(line => `<li>${line}</li>`).join("");
+        div.innerHTML = `
+          <div class="rec-top">
+            <img class="rec-portrait" src="${c.icon}" alt="${c.name}" />
+            <div>
+              <span class="rec-badge">${c.badge}</span>
+              <div class="rec-name">${c.name}</div>
+              <div class="rec-role">${c.role}${c.player ? " • " + c.player : ""}</div>
+            </div>
+          </div>
+          <ul class="rec-bullets">${lis}</ul>
+        `;
+        grid.appendChild(div);
+      });
+    }
+
+    function renderPortraitGrid() {
+      if (!latestState) return;
+      const q = (document.getElementById("champSearch").value || "").trim().toLowerCase();
+      const hideLocked = document.getElementById("hideLockedChk").checked;
+      const grid = document.getElementById("portraitGrid");
+      grid.innerHTML = "";
+
+      latestState.available_champions.forEach(c => {
+        if (roleFilter !== "ALL" && !c.roles.includes(roleFilter)) return;
+        if (q && !c.name.toLowerCase().includes(q)) return;
+        if (hideLocked && c.unavailable) return;
+
+        const tile = document.createElement("div");
+        tile.className = "c-tile" + (c.unavailable ? " disabled" : "");
+        if (!c.unavailable) {
+          tile.onclick = () => lockChampion(c.id);
+        }
+
+        let badgeHtml = "";
+        if (c.status === "FEARLESS_LOCKED") {
+          badgeHtml = `<span class="tile-tag tag-fearless">🔒 ${c.locked_by_game || "LOCK"}</span>`;
+        } else if (c.status === "BANNED") {
+          badgeHtml = `<span class="tile-tag tag-ban">✕ BAN</span>`;
+        } else if (c.status === "PICKED_C9" || c.status === "PICKED_OPP") {
+          badgeHtml = `<span class="tile-tag tag-pick">PICKED</span>`;
+        }
+
+        tile.innerHTML = `
+          <div class="c-img-box">
+            <img src="${c.icon}" alt="${c.name}" loading="lazy" />
+            ${badgeHtml}
+          </div>
+          <div class="c-name">${c.name}</div>
+        `;
+        grid.appendChild(tile);
+      });
+    }
+
+    function saveLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          opp: document.getElementById("opponentSelect").value,
+          side: document.getElementById("sideSelect").value,
+          gIdx: activeGameIndex,
+          acts: draftActions
+        }));
+      } catch (e) {}
     }
 
     async function init() {
-      const saved = readSavedState();
       const res = await fetch("/api/status");
       appStatus = await res.json();
 
-      const pill = document.getElementById("gridStatusPill");
       if (appStatus.stl_corpus && appStatus.stl_corpus.available) {
-        pill.textContent = `GRID 2026: ${appStatus.stl_corpus.series_indexed} Series Live`;
-        document.getElementById("corpusSub").textContent =
-          `${appStatus.stl_corpus.series_indexed} Official GRID LoL Series • ${appStatus.stl_corpus.c9_kia_games} Cloud9 Kia Games • ${appStatus.champion_count} Champions`;
+        document.getElementById("subMeta").textContent =
+          `${appStatus.stl_corpus.series_indexed} Official GRID Series • ${appStatus.stl_corpus.c9_kia_games} Cloud9 Kia Games • ${appStatus.champion_count} HD Portraits`;
       }
 
       const sel = document.getElementById("opponentSelect");
@@ -632,31 +1110,32 @@
       appStatus.opponents.forEach(o => {
         const opt = document.createElement("option");
         opt.value = o.id;
-        opt.textContent = `${o.name} — ${o.games_count}G`;
+        opt.textContent = `vs ${o.raw_name || o.name}`;
         sel.appendChild(opt);
       });
-      // Default to Team Liquid Alienware (47363) or LYON (54198) if available
+
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); } catch (e) {}
+
       const defaultOpp = (saved && saved.opp && [...sel.options].some(o => o.value === saved.opp))
         ? saved.opp
         : ([...sel.options].some(o => o.value === "47363") ? "47363" : sel.options[0].value);
       sel.value = defaultOpp;
+      if (saved && saved.side) document.getElementById("sideSelect").value = saved.side;
 
-      if (saved) {
-        if (saved.side) document.getElementById("sideSelect").value = saved.side;
-        currentBans = Array.isArray(saved.bans) ? saved.bans : [];
-        c9Picks = Array.isArray(saved.c9) ? saved.c9 : [];
-        oppPicks = Array.isArray(saved.oppP) ? saved.oppP : [];
-      }
-
-      sel.onchange = () => loadOpponentAndRefresh(undefined, undefined, false);
-      document.getElementById("seriesSelect").onchange = async () => {
-        await loadSelectedSeriesHistory(undefined);
-        await refreshDraftOnly();
+      sel.onchange = () => loadOpponentSeries(sel.value);
+      document.getElementById("sideSelect").onchange = () => {
+        draftActions = [];
+        refreshArena();
       };
-      document.getElementById("gameSelect").onchange = () => refreshDraftOnly();
-      document.getElementById("sideSelect").onchange = () => refreshDraftOnly();
 
-      await loadOpponentAndRefresh(saved ? saved.sid : undefined, saved ? saved.gidx : undefined, Boolean(saved));
+      await loadOpponentSeries(sel.value);
+      if (saved && saved.opp === sel.value && Array.isArray(saved.acts) && saved.acts.length) {
+        activeGameIndex = typeof saved.gIdx === "number" ? saved.gIdx : activeGameIndex;
+        draftActions = saved.acts;
+        updateBo5TabStyles();
+        await refreshArena();
+      }
     }
 
     init();

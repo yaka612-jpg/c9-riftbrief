@@ -19,6 +19,7 @@ except ImportError:  # pragma: no cover
     except ImportError:
         _zstd = None
 
+from engine.ddragon_map import champ_icon_url, champ_splash_url
 from engine.pro_dataset import ROLES
 
 C9_TEAM_ID = "47351"  # Cloud9 Kia in official GRID meta/teams.csv
@@ -144,6 +145,8 @@ class StlGridCorpus:
                     "roles": roles,
                     "tags": tags,
                     "pro_games": int(row["games_played"] or 0),
+                    "icon": champ_icon_url(slug),
+                    "splash": champ_splash_url(slug),
                 }
                 self.champions.append(item)
                 self.champ_by_slug[slug] = item

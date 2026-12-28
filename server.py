@@ -148,10 +148,11 @@ class RiftBriefHandler(BaseHTTPRequestHandler):
             result = analyze_fearless_draft(
                 opponent_id=str(body.get("opponent_id", "47363")),
                 previous_games=body.get("previous_games") or [],
-                current_bans=body.get("current_bans") or [],
-                c9_picks=body.get("c9_picks") or [],
-                opp_picks=body.get("opp_picks") or [],
+                current_bans=body.get("current_bans"),
+                c9_picks=body.get("c9_picks"),
+                opp_picks=body.get("opp_picks"),
                 c9_side=str(body.get("c9_side", "BLUE")),
+                draft_actions=body.get("draft_actions"),
                 corpus=CORPUS,
             )
             self._send_json(result)
