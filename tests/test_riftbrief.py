@@ -380,11 +380,22 @@ function makeEl(id = "") {{
 const els = {{}};
 const getEl = id => (els[id] || (els[id] = makeEl(id)));
 let timers = [];
+let fetchDelayed = false;
+let pendingResolves = [];
 const sandbox = {{
   console, Math, Date, JSON, Promise, Set, Map, Array, Object, String, Number, Boolean, RegExp, URL, Error,
   encodeURIComponent, decodeURIComponent, parseInt, parseFloat, isFinite,
-  location: {{ hostname: "localhost", protocol: "file:" }},
+  location: {{ hostname: "localhost", protocol: "http:" }},
   localStorage: {{ getItem: () => null, setItem: () => {{}} }},
+  fetch: (url, opts) => {{
+    const resObj = sandbox.RiftBriefStandalone.handle(url, opts);
+    if (!fetchDelayed) {{
+      return Promise.resolve({{ ok: true, headers: {{ get: () => "application/json" }}, json: async () => resObj }});
+    }}
+    return new Promise(resolve => {{
+      pendingResolves.push(() => resolve({{ ok: true, headers: {{ get: () => "application/json" }}, json: async () => resObj }}));
+    }});
+  }},
   setTimeout: (fn, ms) => {{ const t = {{ fn, ms, cleared: false }}; timers.push(t); return t; }},
   clearTimeout: t => {{ if (t) t.cleared = true; }},
   document: {{
@@ -397,7 +408,7 @@ const sandbox = {{
 sandbox.window = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(demoCode, sandbox);
-vm.runInContext(inlineJs + "\\n;window.__t = {{ flipC9Side, undoLastAction, selectGridPreview, confirmPreviewLock, setAutoAi, toggleHideLocked, st: () => ({{ c9Side, autoOpponentAi, draftActions: draftActions.slice(), latestState }}) }};", sandbox);
+vm.runInContext(inlineJs + "\\n;window.__t = {{ flipC9Side, undoLastAction, selectGridPreview, confirmPreviewLock, lockChampion, setAutoAi, toggleHideLocked, st: () => ({{ c9Side, autoOpponentAi, previewChampId, draftActions: draftActions.slice(), latestState }}) }};", sandbox);
 (async () => {{
   await new Promise(r => setImmediate(r));
   await new Promise(r => setImmediate(r));
@@ -415,9 +426,26 @@ vm.runInContext(inlineJs + "\\n;window.__t = {{ flipC9Side, undoLastAction, sele
   const manualActive = getEl("ai_MANUAL").classList.contains("active");
   const autoActive = getEl("ai_AUTO").classList.contains("active");
   const avail = sUndo.latestState.available_champions.find(c => !c.unavailable);
+
+  // Toggling Auto AI while a preview tile is open on Opponent turn must close confirmBar cleanly
   sandbox.__t.selectGridPreview(avail);
-  sandbox.__t.confirmPreviewLock();
-  await new Promise(r => setImmediate(r));
+  const confirmOpenBeforeAuto = getEl("confirmBar").classList.contains("open");
+  sandbox.__t.setAutoAi(true);
+  const confirmOpenAfterAuto = getEl("confirmBar").classList.contains("open");
+  const previewAfterAuto = sandbox.__t.st().previewChampId;
+  sandbox.__t.setAutoAi(false);
+  timers = [];
+
+  // Delayed in-flight lockChampion + mid-flight setAutoAi(true) must never schedule duplicate AI move
+  fetchDelayed = true;
+  const lockP = sandbox.__t.lockChampion(avail.id);
+  sandbox.__t.setAutoAi(true);
+  const midFlightAiTimers = timers.filter(t => !t.cleared && t.ms === 460).length;
+  fetchDelayed = false;
+  while (pendingResolves.length) pendingResolves.shift()();
+  await lockP;
+  sandbox.__t.setAutoAi(false);
+
   const sLocked = sandbox.__t.st();
   sandbox.__t.toggleHideLocked();
   const ariaAfterToggle = getEl("hideLockedSwitch").getAttribute("aria-checked");
@@ -431,7 +459,10 @@ vm.runInContext(inlineJs + "\\n;window.__t = {{ flipC9Side, undoLastAction, sele
     subUndo,
     hasThinking: advUndo.includes("Opponent AI Thinking"),
     hasManualBan: advUndo.includes("Manual Ban"),
-    activeTimers: timers.filter(t => !t.cleared).length,
+    confirmOpenBeforeAuto,
+    confirmOpenAfterAuto,
+    previewAfterAuto,
+    midFlightAiTimers,
     stepLocked: sLocked.latestState.turn.step_number,
     lockedId: sLocked.draftActions[0].champ_id,
     availId: avail.id,
@@ -450,7 +481,10 @@ vm.runInContext(inlineJs + "\\n;window.__t = {{ flipC9Side, undoLastAction, sele
         self.assertIn("Manual Mode", ui_out["subUndo"])
         self.assertFalse(ui_out["hasThinking"])
         self.assertTrue(ui_out["hasManualBan"])
-        self.assertEqual(ui_out["activeTimers"], 0)
+        self.assertTrue(ui_out["confirmOpenBeforeAuto"])
+        self.assertFalse(ui_out["confirmOpenAfterAuto"])
+        self.assertIsNone(ui_out["previewAfterAuto"])
+        self.assertEqual(ui_out["midFlightAiTimers"], 0)
         self.assertEqual(ui_out["stepLocked"], 2)
         self.assertEqual(ui_out["lockedId"], ui_out["availId"])
         self.assertEqual(ui_out["ariaAfterToggle"], "false")
@@ -645,6 +679,25 @@ vm.runInContext(inlineJs + "\\n;window.__t = {{ flipC9Side, undoLastAction, sele
                 self.assertEqual(sim_data["final_state"]["c9_locked_count"], 30)
                 self.assertEqual(sim_data["total_turns_simulated"], 20)
                 self.assertEqual(len(sim_data["completed_history"]), 4)
+
+            legacy_req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/draft/analyze",
+                data=json.dumps(
+                    {
+                        "opponent_id": "tl_lta",
+                        "c9_picks": 123,
+                        "opp_picks": 456,
+                        "current_bans": 789,
+                        "game_number": False,
+                    }
+                ).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(legacy_req, timeout=5) as leg_resp:
+                self.assertEqual(leg_resp.status, 200)
+                leg_data = json.loads(leg_resp.read().decode("utf-8"))
+                self.assertEqual(leg_data["turn"]["step_number"], 1)
         finally:
             httpd.shutdown()
             httpd.server_close()
@@ -668,6 +721,18 @@ vm.runInContext(inlineJs + "\\n;window.__t = {{ flipC9Side, undoLastAction, sele
         )
         self.assertEqual(st_null["game_number"], 3)
         self.assertTrue(all(isinstance(g, dict) for g in st_null["effective_previous_games"]))
+
+        # Blank, boolean, array, and non-finite game_number inputs must preserve previous_games identically
+        two_prev = OPPONENT_PROFILES["tl_lta"]["sample_bo5_history"][:2]
+        for ignored_gn in ("", "   ", False, True, [], float("inf"), float("nan")):
+            st_ign = analyze_fearless_draft(
+                opponent_id="tl_lta",
+                previous_games=two_prev,
+                game_number=ignored_gn,  # type: ignore[arg-type]
+                corpus=None,
+            )
+            self.assertEqual(st_ign["game_number"], 3)
+            self.assertEqual(st_ign["c9_locked_count"], 20)
 
         # Verify 1-for-1 AI Suggestion <-> Bo3/Bo5 Plan sync on EVERY game tab G1..G5 across all snapshot profiles
         for opp_key in ("tl_lta", "fly_lta", "100t_lta"):
@@ -731,6 +796,14 @@ vm.runInContext(inlineJs + "\\n;window.__t = {{ flipC9Side, undoLastAction, sele
                 "    const sp = st.live_whole_line.lineup.map(x => x.id).join(',');"
                 "    const rp = st.series_roadmap[gn - 1].picks.map(x => x.id).join(',');"
                 "    if (sp !== rp) throw new Error('desync on ' + opp + ' G' + gn + ': ' + sp + ' vs ' + rp);"
+                "  }"
+                "}"
+                "const twoPrev = demo.handle('/api/series_history?opponent=tl_lta').games.slice(0, 2);"
+                "for (const badGn of ['', '   ', false, true, [], {}, 'abc']) {"
+                "  const stB = demo.handle('/api/draft/analyze', {body: JSON.stringify({opponent_id:'tl_lta', previous_games: twoPrev, game_number: badGn})});"
+                "  const simB = demo.handle('/api/draft/auto_simulate', {body: JSON.stringify({opponent_id:'tl_lta', previous_games: twoPrev, game_number: badGn, scope:'CURRENT'})});"
+                "  if (stB.game_number !== 3 || stB.c9_locked_count !== 20 || simB.final_state.game_number !== 3 || simB.completed_history.length !== 3) {"
+                "    throw new Error('badGn wiped previous_games: ' + JSON.stringify(badGn));"
                 "  }"
                 "}"
                 "console.log('OK');"

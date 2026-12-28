@@ -62,6 +62,28 @@ def _dedup_valid_ids(raw_ids: Any, allowed: Set[str]) -> List[str]:
     return out
 
 
+def _parse_optional_game_number(raw_gn: Any, total_matches: int) -> Optional[int]:
+    """Parse optional 1-indexed game_number while ignoring booleans, blank strings, and non-finite values."""
+    if raw_gn is None or isinstance(raw_gn, bool):
+        return None
+    if isinstance(raw_gn, (int, float)):
+        try:
+            parsed_num = int(raw_gn)
+        except (TypeError, ValueError, OverflowError):
+            return None
+        return max(1, min(total_matches, parsed_num))
+    if isinstance(raw_gn, str):
+        s = raw_gn.strip()
+        if not s:
+            return None
+        try:
+            parsed_num = int(float(s))
+        except (TypeError, ValueError, OverflowError):
+            return None
+        return max(1, min(total_matches, parsed_num))
+    return None
+
+
 def _sanitize_previous_games(
     previous_games: Any,
     valid_ids: Optional[Set[str]] = None,
@@ -798,12 +820,7 @@ def analyze_fearless_draft(
     valid_set = set(champ_map.keys())
     clean_prev = _sanitize_previous_games(previous_games, valid_set)[: total_matches - 1]
 
-    req_game_num: Optional[int] = None
-    if game_number is not None:
-        try:
-            req_game_num = max(1, min(total_matches, int(game_number)))
-        except (TypeError, ValueError):
-            req_game_num = None
+    req_game_num = _parse_optional_game_number(game_number, total_matches)
 
     if req_game_num is not None:
         target_prev_len = req_game_num - 1
@@ -873,17 +890,17 @@ def analyze_fearless_draft(
     else:
         seen_legacy: Set[str] = set()
         c9_picks_list = []
-        for cid in (c9_picks or []):
+        for cid in (c9_picks if isinstance(c9_picks, (list, tuple)) else []):
             if cid in valid_set and cid not in c9_fearless_locked and cid not in seen_legacy:
                 c9_picks_list.append(cid)
                 seen_legacy.add(cid)
         opp_picks_list = []
-        for cid in (opp_picks or []):
+        for cid in (opp_picks if isinstance(opp_picks, (list, tuple)) else []):
             if cid in valid_set and cid not in opp_fearless_locked and cid not in seen_legacy:
                 opp_picks_list.append(cid)
                 seen_legacy.add(cid)
         all_bans = []
-        for cid in (current_bans or []):
+        for cid in (current_bans if isinstance(current_bans, (list, tuple)) else []):
             if cid in valid_set and cid not in seen_legacy:
                 all_bans.append(cid)
                 seen_legacy.add(cid)
@@ -1978,7 +1995,13 @@ def auto_simulate_draft_scope(
     if scope_up == "CURRENT":
         eff_format = "BO3" if str(series_format).upper() == "BO3" else "BO5"
         max_prev = 2 if eff_format == "BO3" else 4
-        prev_list = _sanitize_previous_games(previous_games)[:max_prev]
+        use_stl_prev = bool(corpus and corpus.available and opponent_id in corpus.teams)
+        valid_ids = (
+            set(corpus.champ_by_slug.keys())
+            if (use_stl_prev and corpus is not None)
+            else set(CHAMP_BY_ID.keys())
+        )
+        prev_list = _sanitize_previous_games(previous_games, valid_ids)[:max_prev]
         match_rec = _simulate_single_match(
             opponent_id=opponent_id,
             previous_games=prev_list,

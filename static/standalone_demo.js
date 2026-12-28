@@ -850,6 +850,22 @@
     return roadmap;
   }
 
+  function parseOptionalGameNumber(rawGn, totalMatches) {
+    if (rawGn === undefined || rawGn === null || typeof rawGn === "boolean") return null;
+    if (typeof rawGn === "number") {
+      if (!Number.isFinite(rawGn)) return null;
+      return Math.max(1, Math.min(totalMatches, Math.trunc(rawGn)));
+    }
+    if (typeof rawGn === "string") {
+      const s = rawGn.trim();
+      if (!s) return null;
+      const n = Number(s);
+      if (!Number.isFinite(n)) return null;
+      return Math.max(1, Math.min(totalMatches, Math.trunc(n)));
+    }
+    return null;
+  }
+
   function analyzeDraft(body) {
     const safeBody = (body && typeof body === "object") ? body : {};
     const profile = OPPONENT_PROFILES[safeBody.opponent_id] || OPPONENT_PROFILES.tl_lta;
@@ -864,16 +880,13 @@
 
     const cleanPrev = sanitizePreviousGames(safeBody.previous_games).slice(0, totalMatches - 1);
     let trimmedPrev = cleanPrev;
-    if (safeBody.game_number !== undefined && safeBody.game_number !== null) {
-      const parsedGn = Number(safeBody.game_number);
-      if (Number.isFinite(parsedGn)) {
-        const reqGameNum = Math.max(1, Math.min(totalMatches, Math.trunc(parsedGn)));
-        const targetPrevLen = reqGameNum - 1;
-        if (cleanPrev.length > targetPrevLen) {
-          trimmedPrev = cleanPrev.slice(0, targetPrevLen);
-        } else if (cleanPrev.length < targetPrevLen) {
-          trimmedPrev = synthesizePriorGames(cleanPrev, targetPrevLen, c9Pools, oppPools, isSoft);
-        }
+    const reqGameNum = parseOptionalGameNumber(safeBody.game_number, totalMatches);
+    if (reqGameNum !== null) {
+      const targetPrevLen = reqGameNum - 1;
+      if (cleanPrev.length > targetPrevLen) {
+        trimmedPrev = cleanPrev.slice(0, targetPrevLen);
+      } else if (cleanPrev.length < targetPrevLen) {
+        trimmedPrev = synthesizePriorGames(cleanPrev, targetPrevLen, c9Pools, oppPools, isSoft);
       }
     }
 

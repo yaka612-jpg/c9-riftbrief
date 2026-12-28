@@ -1891,7 +1891,7 @@
           </div>
 
           <div class="pool-right-tools">
-            <div id="hideLockedSwitch" class="inline-switch" onclick="toggleHideLocked()" role="switch" aria-checked="true" aria-label="Hide Locked Champions">
+            <div id="hideLockedSwitch" class="inline-switch" tabindex="0" onclick="toggleHideLocked()" onkeydown="if(event.key===' '||event.key==='Enter'){event.preventDefault();toggleHideLocked();}" role="switch" aria-checked="true" aria-label="Hide Locked Champions">
               <div id="hideLockedTrack" class="ios-track on"><div class="ios-thumb"></div></div>
               <span>Hide Locked</span>
             </div>
@@ -2138,6 +2138,10 @@
     function setAutoAi(flag) {
       clearPendingAi();
       autoOpponentAi = Boolean(flag);
+      if (autoOpponentAi && (!latestState || latestState.turn.actor === "OPPONENT")) {
+        previewChampId = null;
+        document.getElementById("confirmBar").classList.remove("open");
+      }
       syncControlPills();
       if (latestState) renderArena(latestState);
       if (autoOpponentAi) maybeTriggerOpponentAi();
@@ -2208,7 +2212,8 @@
     }
 
     function selectGridPreview(champObj) {
-      if (!latestState || latestState.turn.complete) return;
+      if (!champObj || !latestState || latestState.turn.complete) return;
+      if (champObj.unavailable || latestState.unavailable_ids.includes(champObj.id)) return;
       if (autoOpponentAi && latestState.turn.actor === "OPPONENT") return;
       if (previewChampId === champObj.id) {
         lockChampion(champObj.id);
@@ -2416,14 +2421,18 @@
 
     function maybeTriggerOpponentAi() {
       clearPendingAi();
-      if (!autoOpponentAi || !latestState || latestState.turn.complete) return;
+      if (!autoOpponentAi || lockInFlight || !latestState || latestState.turn.complete) return;
+      if (draftActions.length !== latestState.turn.index) return;
       if (latestState.turn.actor === "OPPONENT" && latestState.opponent_ai_move) {
         const mv = latestState.opponent_ai_move;
         const expectedLen = latestState.turn.index;
         aiPendingTimer = setTimeout(async () => {
-          if (!autoOpponentAi) return;
+          aiPendingTimer = null;
+          if (!autoOpponentAi || lockInFlight) return;
           if (!latestState || latestState.turn.index !== expectedLen) return;
+          if (draftActions.length !== expectedLen) return;
           if (draftActions.some(a => a.champ_id === mv.champ_id)) return;
+          clearPreviewSelection();
           invalidateDownstreamSeriesGames();
           draftActions.push({ side: mv.side, action: mv.action, champ_id: mv.champ_id });
           await refreshArena();
