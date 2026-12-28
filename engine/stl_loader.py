@@ -218,26 +218,38 @@ class StlGridCorpus:
             row["pro_games"] = g_cnt or row.get("pro_games", 0)
 
     def list_selectable_opponents(self) -> List[Dict[str, Any]]:
-        """Return LCS / LTA rivals first, followed by major LCK & LEC teams."""
+        """Return all valid pro teams grouped by league (LCS/LTA North first, then LCK, LEC, LTA South)."""
         candidates = []
         for tid, t in self.teams.items():
-            if tid == C9_TEAM_ID or len(self.games_by_team.get(tid, [])) < 12:
+            g_cnt = len(self.games_by_team.get(tid, []))
+            if tid == C9_TEAM_ID or g_cnt < 3:
                 continue
-            is_na = ("LCS" in t["events"]) or ("LTA North" in t["events"])
-            region_tag = "LCS / LTA" if is_na else ("LCK" if "LCK" in t["events"] else "LEC / Pro")
+            ev = t["events"]
+            if ("LCS" in ev) or ("LTA North" in ev):
+                region_tag = "LCS / LTA North"
+                reg_order = 0
+            elif "LCK" in ev:
+                region_tag = "LCK (Korea)"
+                reg_order = 1
+            elif "LEC" in ev:
+                region_tag = "LEC (Europe)"
+                reg_order = 2
+            else:
+                region_tag = "LTA South / Pro"
+                reg_order = 3
             candidates.append(
                 {
                     "id": tid,
                     "name": f"{t['name']} ({region_tag})",
                     "raw_name": t["name"],
                     "region": region_tag,
-                    "is_na": is_na,
-                    "games_count": len(self.games_by_team[tid]),
+                    "reg_order": reg_order,
+                    "games_count": g_cnt,
                     "series_count": t["series_count"],
                 }
             )
-        candidates.sort(key=lambda x: (not x["is_na"], -x["games_count"], x["name"]))
-        return candidates[:24]
+        candidates.sort(key=lambda x: (x["reg_order"], -x["games_count"], x["raw_name"]))
+        return candidates
 
     def list_notable_series(self, opponent_id: Optional[str] = None) -> List[Dict[str, Any]]:
         """Return real multi-game Bo3/Bo5 series (prioritizing Cloud9 Kia vs opponent)."""

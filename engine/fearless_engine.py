@@ -51,12 +51,19 @@ def _shrunk_wr(raw_wr: float, games: int, global_wr: float = 0.51) -> float:
 def compute_fearless_locked_map(
     previous_games: List[Dict[str, Any]],
     valid_ids: Optional[Set[str]] = None,
+    side_filter: str = "BOTH",
 ) -> Dict[str, str]:
     allowed = valid_ids if valid_ids is not None else set(CHAMP_BY_ID.keys())
     locked_map: Dict[str, str] = {}
     for idx, g in enumerate(previous_games, start=1):
         g_tag = f"G{g.get('game', idx)}"
-        for cid in list(g.get("c9_picks", [])) + list(g.get("opp_picks", [])):
+        if side_filter == "C9":
+            seq = list(g.get("c9_picks", []))
+        elif side_filter == "OPP":
+            seq = list(g.get("opp_picks", []))
+        else:
+            seq = list(g.get("c9_picks", [])) + list(g.get("opp_picks", []))
+        for cid in seq:
             if cid in allowed and cid not in locked_map:
                 locked_map[cid] = g_tag
     return locked_map
@@ -126,10 +133,12 @@ def _build_series_roadmap(
     all_champs: List[Dict[str, Any]],
     c9_pools: Dict[str, Dict[str, Any]],
     opp_pools: Dict[str, Dict[str, Any]],
+    is_soft: bool = False,
 ) -> List[Dict[str, Any]]:
     """Generate a non-overlapping Bo3 (3-match) or Bo5 (5-match) Fearless Pick/Ban plan."""
     roadmap: List[Dict[str, Any]] = []
-    burned: Set[str] = set()
+    burned_c9: Set[str] = set()
+    burned_opp: Set[str] = set()
 
     # 1. Include already-completed games in the series so locks carry forward accurately
     for idx in range(min(len(previous_games), total_matches)):
@@ -138,17 +147,22 @@ def _build_series_roadmap(
         c9_p = [cid for cid in g.get("c9_picks", []) if cid in champ_map]
         opp_p = [cid for cid in g.get("opp_picks", []) if cid in champ_map]
         g_bans = [cid for cid in g.get("bans", []) if cid in champ_map]
-        burned.update(c9_p)
-        burned.update(opp_p)
+        if is_soft:
+            burned_c9.update(c9_p)
+            burned_opp.update(opp_p)
+        else:
+            burned_c9.update(c9_p + opp_p)
+            burned_opp.update(c9_p + opp_p)
 
+        per_game_lock = 5 if is_soft else 10
         roadmap.append(
             {
                 "match_number": m_num,
                 "status": "COMPLETED",
-                "locked_before": (m_num - 1) * 10,
+                "locked_before": (m_num - 1) * per_game_lock,
                 "projected_wr": 55,
-                "headline": f"Match {m_num} Completed — 10 Champions Burned to Fearless Vault",
-                "deny_goal": f"Locked out {len(c9_p) + len(opp_p)} picks from returning in Matches {m_num + 1}–{total_matches}.",
+                "headline": f"Match {m_num} Completed — {'5/Team' if is_soft else '10'} Champions Locked",
+                "deny_goal": f"Locked out picks from returning in Matches {m_num + 1}–{total_matches}.",
                 "bans": [
                     {
                         "id": cid,
@@ -183,13 +197,13 @@ def _build_series_roadmap(
     ]
 
     for m_num in range(len(roadmap) + 1, total_matches + 1):
-        locked_before = len(burned)
+        locked_before = len(burned_c9)
         # Rank opponent roles by how vulnerable they are at this stage of the series
         role_vuln: List[Tuple[int, float, str]] = []
         for r in ROLES:
             rem_sa = [
                 p for p in opp_pools[r]["picks"]
-                if p["tier"] in ("S", "A") and p["id"] not in burned and p["id"] in champ_map
+                if p["tier"] in ("S", "A") and p["id"] not in burned_opp and p["id"] in champ_map
             ]
             top_wr = rem_sa[0]["wr"] if rem_sa else opp_pools[r]["drop_off_wr"]
             role_vuln.append((len(rem_sa), -top_wr, r))
@@ -200,7 +214,7 @@ def _build_series_roadmap(
         # Select 3 optimal target bans for Match m_num (prioritizing choke_role + highest opponent WR)
         ban_pool: List[Tuple[float, str, str, int]] = []
         for r in ROLES:
-            rem = [p for p in opp_pools[r]["picks"] if p["id"] not in burned and p["id"] in champ_map]
+            rem = [p for p in opp_pools[r]["picks"] if p["id"] not in burned_opp and p["id"] in champ_map]
             sa_cnt = sum(1 for p in rem if p["tier"] in ("S", "A"))
             for p in rem:
                 g_wr = champ_map[p["id"]].get("global_wr", 0.51)
@@ -233,7 +247,7 @@ def _build_series_roadmap(
             p["id"]
             for r in ROLES
             for p in opp_pools[r]["picks"]
-            if p["tier"] in ("S", "A")
+            if p["tier"] in ("S", "A") and p["id"] not in burned_opp
         }
 
         for r in ROLES:
@@ -247,7 +261,7 @@ def _build_series_roadmap(
 
             for p in candidates:
                 cid = p["id"]
-                if cid in burned or cid in match_ban_ids or cid in match_pick_ids or cid not in champ_map:
+                if cid in burned_c9 or cid in match_ban_ids or cid in match_pick_ids or cid not in champ_map:
                     continue
                 g_wr = champ_map[cid].get("global_wr", 0.51)
                 est_wr = _shrunk_wr(p["wr"], p["games"], g_wr)
@@ -275,12 +289,16 @@ def _build_series_roadmap(
         for r in ROLES:
             for p in opp_pools[r]["picks"]:
                 cid = p["id"]
-                if cid not in burned and cid not in match_ban_ids and cid not in match_pick_ids and cid not in sim_opp_ids:
+                if cid not in burned_opp and cid not in match_ban_ids and cid not in match_pick_ids and cid not in sim_opp_ids:
                     sim_opp_ids.add(cid)
                     break
 
-        burned.update(match_pick_ids)
-        burned.update(sim_opp_ids)
+        if is_soft:
+            burned_c9.update(match_pick_ids)
+            burned_opp.update(sim_opp_ids)
+        else:
+            burned_c9.update(match_pick_ids | sim_opp_ids)
+            burned_opp.update(match_pick_ids | sim_opp_ids)
 
         avg_pick_wr = sum(x["wr_pct"] for x in match_picks) / max(1, len(match_picks))
         starvation_bonus = min(8, (m_num - 1) * 2)
@@ -288,7 +306,7 @@ def _build_series_roadmap(
 
         rem_after = sum(
             1 for p in opp_pools[choke_role]["picks"]
-            if p["tier"] in ("S", "A") and p["id"] not in burned and p["id"] not in match_ban_ids
+            if p["tier"] in ("S", "A") and p["id"] not in burned_opp and p["id"] not in match_ban_ids
         )
         roadmap.append(
             {
@@ -318,6 +336,7 @@ def analyze_fearless_draft(
     c9_side: str = "BLUE",
     draft_actions: Optional[List[Dict[str, str]]] = None,
     series_format: str = "BO5",
+    fearless_mode: str = "HARD",
     corpus: Optional[StlGridCorpus] = None,
 ) -> Dict[str, Any]:
     """Full 20-turn Blueprint B simulator + Highest-WR Opening Advice + Denial Playbook + Bo3/Bo5 Plan."""
@@ -349,11 +368,19 @@ def analyze_fearless_draft(
     total_matches = 3 if str(series_format).upper() == "BO3" else 5
     trimmed_prev_games = list(previous_games)[: total_matches - 1]
 
+    is_soft = str(fearless_mode).upper() == "SOFT"
+    mode_label = "SOFT" if is_soft else "HARD"
+
     c9_side_up = "RED" if str(c9_side).upper() == "RED" else "BLUE"
     opp_side_up = "BLUE" if c9_side_up == "RED" else "RED"
 
-    locked_map = compute_fearless_locked_map(trimmed_prev_games, set(champ_map.keys()))
-    fearless_locked = set(locked_map.keys())
+    valid_set = set(champ_map.keys())
+    mutual_locked_map = compute_fearless_locked_map(trimmed_prev_games, valid_set, "BOTH")
+    c9_only_map = compute_fearless_locked_map(trimmed_prev_games, valid_set, "C9")
+    opp_only_map = compute_fearless_locked_map(trimmed_prev_games, valid_set, "OPP")
+
+    c9_fearless_locked = set(c9_only_map.keys()) if is_soft else set(mutual_locked_map.keys())
+    opp_fearless_locked = set(opp_only_map.keys()) if is_soft else set(mutual_locked_map.keys())
 
     blue_bans: List[str] = []
     red_bans: List[str] = []
@@ -385,12 +412,9 @@ def analyze_fearless_draft(
         red_bans = all_bans[1::2][:5]
         turn_index = min(len(all_bans) + len(c9_picks_list) + len(opp_picks_list), 20)
 
-    unavailable: Set[str] = (
-        fearless_locked
-        | set(all_bans)
-        | set(c9_picks_list)
-        | set(opp_picks_list)
-    )
+    in_game_used: Set[str] = set(all_bans) | set(c9_picks_list) | set(opp_picks_list)
+    c9_unavailable: Set[str] = c9_fearless_locked | in_game_used
+    opp_unavailable: Set[str] = opp_fearless_locked | in_game_used
 
     c9_role_assignment = _assign_picks_to_roles(c9_picks_list, champ_map)
     opp_role_assignment = _assign_picks_to_roles(opp_picks_list, champ_map)
@@ -424,6 +448,19 @@ def analyze_fearless_draft(
             "team_name": "Stage Ready",
         }
 
+    if turn_info["action"] == "PICK":
+        active_locked_map = c9_only_map if (is_soft and turn_info["actor"] == "C9") else (opp_only_map if is_soft else mutual_locked_map)
+        unavailable = c9_unavailable if turn_info["actor"] == "C9" else opp_unavailable
+    elif turn_info["action"] == "BAN":
+        active_locked_map = opp_only_map if (is_soft and turn_info["actor"] == "C9") else (c9_only_map if is_soft else mutual_locked_map)
+        unavailable = opp_unavailable if turn_info["actor"] == "C9" else c9_unavailable
+    else:
+        active_locked_map = c9_only_map if is_soft else mutual_locked_map
+        unavailable = c9_unavailable
+
+    fearless_locked = set(active_locked_map.keys())
+    locked_map = active_locked_map
+
     # 1. Highest Win-Rate Opponent Bans & Pinch Detection
     pinch_alerts: List[Dict[str, Any]] = []
     ban_candidates: List[Dict[str, Any]] = []
@@ -438,7 +475,7 @@ def analyze_fearless_draft(
         player_name = role_info["player"]
         remaining_comfort = [
             p for p in role_info["picks"]
-            if p["id"] not in unavailable and p["id"] in champ_map
+            if p["id"] not in opp_unavailable and p["id"] in champ_map
         ]
         s_a_remaining = [p for p in remaining_comfort if p["tier"] in ("S", "A")]
 
@@ -550,7 +587,7 @@ def analyze_fearless_draft(
 
         for rank_idx, p in enumerate(role_pool[:12]):
             cid = p["id"]
-            if cid in unavailable or cid not in champ_map:
+            if cid in c9_unavailable or cid not in champ_map:
                 continue
             champ = champ_map[cid]
             g_wr = champ.get("global_wr", 0.51)
@@ -640,7 +677,7 @@ def analyze_fearless_draft(
         for r in unfilled_opp_roles:
             rem_sa = [
                 p for p in opp_pools[r]["picks"]
-                if p["tier"] in ("S", "A") and p["id"] not in unavailable and p["id"] in champ_map
+                if p["tier"] in ("S", "A") and p["id"] not in opp_unavailable and p["id"] in champ_map
             ]
             choke_rankings.append((len(rem_sa), opp_pools[r]["drop_off_wr"], r, rem_sa))
         choke_rankings.sort(key=lambda x: (x[0], x[1]))
@@ -745,7 +782,7 @@ def analyze_fearless_draft(
     for r in unfilled_opp_roles:
         rem_sa_n = sum(
             1 for p in opp_pools[r]["picks"]
-            if p["tier"] in ("S", "A") and p["id"] not in unavailable
+            if p["tier"] in ("S", "A") and p["id"] not in opp_unavailable
         )
         if rem_sa_n == 0:
             proj_wr += 3.2
@@ -772,7 +809,7 @@ def analyze_fearless_draft(
                 c9_r = c9_pools.get(role, {})
                 c9_p = c9_r.get("player", role)
                 for idx, p in enumerate(c9_r.get("picks", [])[:5]):
-                    if p["id"] in unavailable or p["id"] not in champ_map:
+                    if p["id"] in c9_unavailable or p["id"] not in champ_map:
                         continue
                     est = _shrunk_wr(p["wr"], p["games"], champ_map[p["id"]].get("global_wr", 0.51))
                     sc = (est * 55.0) + (min(p["games"], 10) * 2.4) - idx * 2.0
@@ -798,7 +835,7 @@ def analyze_fearless_draft(
                     continue
                 r_info = opp_pools[role]
                 p_name = r_info["player"]
-                rem = [p for p in r_info["picks"] if p["id"] not in unavailable and p["id"] in champ_map]
+                rem = [p for p in r_info["picks"] if p["id"] not in opp_unavailable and p["id"] in champ_map]
                 sa_rem = [p for p in rem if p["tier"] in ("S", "A")]
                 urgency = 14.0 if len(sa_rem) == 1 else 0.0
                 for idx, p in enumerate(rem[:6]):
@@ -807,7 +844,7 @@ def analyze_fearless_draft(
                     opp_pick_pool.append((sc, p["id"], role, f"{p_name} comfort pick"))
                 if not rem:
                     for c in all_champs:
-                        if role in c["roles"] and c["id"] not in unavailable:
+                        if role in c["roles"] and c["id"] not in opp_unavailable:
                             opp_pick_pool.append((25.0, c["id"], role, f"{p_name} fallback {role}"))
                             break
             opp_pick_pool.sort(reverse=True)
@@ -853,7 +890,7 @@ def analyze_fearless_draft(
         opp_ch = champ_map.get(opp_cid) if opp_cid else None
         opp_rem_sa = [
             p for p in opp_pools[role]["picks"]
-            if p["tier"] in ("S", "A") and p["id"] not in unavailable and p["id"] in champ_map
+            if p["tier"] in ("S", "A") and p["id"] not in opp_unavailable and p["id"] in champ_map
         ]
         pool_state = (
             "LOCKED" if opp_ch else ("PINCHED" if len(opp_rem_sa) <= 1 else ("THIN" if len(opp_rem_sa) == 2 else "DEEP"))
@@ -904,6 +941,7 @@ def analyze_fearless_draft(
         all_champs=all_champs,
         c9_pools=c9_pools,
         opp_pools=opp_pools,
+        is_soft=is_soft,
     )
 
     post_summary: List[str] = []
@@ -930,6 +968,9 @@ def analyze_fearless_draft(
 
     return {
         "data_source": "official_stl_2026_zst" if use_stl else "pro_snapshot_fallback",
+        "fearless_mode": mode_label,
+        "c9_locked_count": len(c9_fearless_locked),
+        "opp_locked_count": len(opp_fearless_locked),
         "series_format": "BO3" if total_matches == 3 else "BO5",
         "total_matches": total_matches,
         "opponent_name": opp_name,

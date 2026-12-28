@@ -95,5 +95,28 @@ class RiftBriefBlueprintBTests(unittest.TestCase):
         self.assertEqual(len(st_bo3["denial_playbook"]), 3)
 
 
+    def test_soft_vs_hard_fearless_mode_counts(self):
+        history = OPPONENT_PROFILES["tl_lta"]["sample_bo5_history"]  # 3 games
+        hard_state = analyze_fearless_draft(
+            opponent_id="tl_lta",
+            previous_games=history,
+            c9_side="BLUE",
+            draft_actions=[],
+            fearless_mode="HARD",
+            corpus=None,
+        )
+        soft_state = analyze_fearless_draft(
+            opponent_id="tl_lta",
+            previous_games=history,
+            c9_side="BLUE",
+            draft_actions=[],
+            fearless_mode="SOFT",
+            corpus=None,
+        )
+        self.assertEqual(hard_state["c9_locked_count"], 30)
+        self.assertEqual(soft_state["c9_locked_count"], 15)
+        self.assertEqual(soft_state["opp_locked_count"], 15)
+
+
 if __name__ == "__main__":
     unittest.main()

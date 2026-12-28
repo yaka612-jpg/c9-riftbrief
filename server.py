@@ -154,6 +154,7 @@ class RiftBriefHandler(BaseHTTPRequestHandler):
                 c9_side=str(body.get("c9_side", "BLUE")),
                 draft_actions=body.get("draft_actions"),
                 series_format=str(body.get("series_format", "BO5")),
+                fearless_mode=str(body.get("fearless_mode", "HARD")),
                 corpus=CORPUS,
             )
             self._send_json(result)

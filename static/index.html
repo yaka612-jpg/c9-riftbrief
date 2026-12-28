@@ -703,10 +703,13 @@
         <option value="BLUE">Cloud9: Blue Side</option>
         <option value="RED">Cloud9: Red Side</option>
       </select>
-      <button id="aiToggleBtn" class="btn c9-outline" onclick="toggleAutoAi()">Opponent AI: Auto</button>
-      <button class="btn" onclick="undoLastAction()">Undo</button>
-      <button class="btn" onclick="resetCurrentGame()">Reset</button>
-      <button class="btn c9-primary" onclick="scrollToReference()">? Reference Guide</button>
+      <button id="fearlessModeBtn" class="btn c9-outline" style="padding:5px 9px;font-size:11.5px;" onclick="toggleFearlessMode()" title="Switch Hard Fearless (locks both teams' picks) vs Soft Fearless (locks only own team's picks)">
+        Mode: Hard
+      </button>
+      <button id="aiToggleBtn" class="btn c9-outline" style="padding:5px 9px;font-size:11.5px;" onclick="toggleAutoAi()">AI: Auto</button>
+      <button class="btn" style="padding:5px 9px;font-size:11.5px;" onclick="undoLastAction()">Undo</button>
+      <button class="btn" style="padding:5px 9px;font-size:11.5px;" onclick="resetCurrentGame()">Reset</button>
+      <button class="btn c9-primary" style="padding:5px 10px;font-size:11.5px;" onclick="scrollToReference()">? Guide</button>
     </div>
   </header>
 
@@ -777,7 +780,7 @@
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
             <span id="fearlessPill" class="lock-counter">🔒 0 Fearless Locked</span>
             <label style="font-size:12.5px;color:var(--text-secondary);display:flex;align-items:center;gap:5px;cursor:pointer;">
-              <input type="checkbox" id="hideLockedChk" onchange="renderPortraitGrid()" /> Hide Locked
+              <input type="checkbox" id="hideLockedChk" checked onchange="renderPortraitGrid()" /> Hide Locked
             </label>
             <input id="champSearch" type="text" placeholder="Search champion..." oninput="renderPortraitGrid()" style="width:155px;" />
           </div>
@@ -808,8 +811,8 @@
       <div class="ref-card">
         <h3>1. What is Fearless Draft?</h3>
         <ul>
-          <li>• <strong>No Repeat Picks Across Games:</strong> Once any champion is picked in Game 1, <strong>neither team</strong> can pick it again for the rest of the Bo3 or Bo5 series.</li>
-          <li>• <strong> escalating Lockouts:</strong> Game 2 locks 10 champions (<strong>🔒 G1</strong>), Game 3 locks 20, Game 4 locks 30, and Game 5 locks 40 champions.</li>
+          <li>• <strong>Hard Fearless (Default):</strong> Any champion picked in Game 1 is locked for <strong>both teams</strong> for the rest of the series (10 locked per game).</li>
+          <li>• <strong>Soft Fearless (Top-Right Toggle):</strong> Each team only locks out <strong>its own</strong> previous picks (5 locked per team per game).</li>
           <li>• <strong>Why Coaches Need This:</strong> Standard spreadsheets break down by Game 3–5 when players run out of comfort picks.</li>
         </ul>
       </div>
@@ -835,9 +838,10 @@
   </section>
 
   <script>
-    const STORAGE_KEY = "c9_riftbrief_clean_v5";
+    const STORAGE_KEY = "c9_riftbrief_clean_v6";
     let appStatus = null;
     let seriesFormat = "BO5";
+    let fearlessMode = "HARD"; // "HARD" | "SOFT"
     let advisorTab = "turn"; // "turn" | "deny" | "series"
     let baseSeriesHistory = [];
     let customFinishedGames = [];
@@ -883,20 +887,30 @@
       box.innerHTML = "";
       const total = seriesFormat === "BO3" ? 3 : 5;
       const maxAvail = Math.max(baseSeriesHistory.length, customFinishedGames.length);
+      const perGame = fearlessMode === "SOFT" ? 5 : 10;
       for (let i = 0; i < total; i++) {
         const btn = document.createElement("button");
         btn.className = "pill-btn" + (i === activeGameIndex ? " active" : "");
-        const locks = Math.min(i, maxAvail) * 10;
+        const locks = Math.min(i, maxAvail) * perGame;
         btn.textContent = i === 0 ? "Game 1" : `Game ${i + 1} (${locks}🔒)`;
         btn.onclick = () => switchBo5Game(i);
         box.appendChild(btn);
       }
     }
 
+    function toggleFearlessMode() {
+      clearPendingAi();
+      fearlessMode = fearlessMode === "HARD" ? "SOFT" : "HARD";
+      document.getElementById("fearlessModeBtn").textContent =
+        fearlessMode === "HARD" ? "Mode: Hard" : "Mode: Soft";
+      renderMatchTabs();
+      refreshArena();
+    }
+
     function toggleAutoAi() {
       autoOpponentAi = !autoOpponentAi;
       const btn = document.getElementById("aiToggleBtn");
-      btn.textContent = autoOpponentAi ? "Opponent AI: Auto" : "Opponent AI: Manual";
+      btn.textContent = autoOpponentAi ? "AI: Auto" : "AI: Manual";
       if (autoOpponentAi) maybeTriggerOpponentAi();
     }
 
@@ -1003,7 +1017,8 @@
           previous_games: prevGames,
           c9_side: c9Side,
           draft_actions: draftActions,
-          series_format: seriesFormat
+          series_format: seriesFormat,
+          fearless_mode: fearlessMode
         })
       });
       latestState = await res.json();
@@ -1194,7 +1209,10 @@
 
       document.getElementById("blueTeamName").textContent = c9IsBlue ? "Cloud9 Kia" : d.opponent_name;
       document.getElementById("redTeamName").textContent = c9IsBlue ? d.opponent_name : "Cloud9 Kia";
-      document.getElementById("fearlessPill").textContent = `🔒 ${d.fearless_locked_count} Fearless Locked`;
+      document.getElementById("fearlessPill").textContent =
+        d.fearless_mode === "SOFT"
+          ? `🔒 ${d.fearless_locked_count} Soft Locked`
+          : `🔒 ${d.fearless_locked_count} Hard Locked`;
 
       document.getElementById("wrValueText").textContent = `${d.projected_c9_wr}% (${d.wr_delta})`;
       document.getElementById("wrFillBar").style.width = `${d.projected_c9_wr}%`;
@@ -1337,6 +1355,7 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           fmt: seriesFormat,
+          fmode: fearlessMode,
           opp: document.getElementById("opponentSelect").value,
           side: document.getElementById("sideSelect").value,
           gIdx: activeGameIndex,
@@ -1356,15 +1375,29 @@
 
       const sel = document.getElementById("opponentSelect");
       sel.innerHTML = "";
+      const groups = {};
       appStatus.opponents.forEach(o => {
+        const reg = o.region || "Pro Teams";
+        if (!groups[reg]) {
+          const og = document.createElement("optgroup");
+          og.label = reg;
+          groups[reg] = og;
+          sel.appendChild(og);
+        }
         const opt = document.createElement("option");
         opt.value = o.id;
-        opt.textContent = `vs ${o.raw_name || o.name}`;
-        sel.appendChild(opt);
+        opt.textContent = `vs ${o.raw_name || o.name} (${o.games_count}G)`;
+        groups[reg].appendChild(opt);
       });
 
       let saved = null;
       try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); } catch (e) {}
+
+      if (saved && (saved.fmode === "SOFT" || saved.fmode === "HARD")) {
+        fearlessMode = saved.fmode;
+        document.getElementById("fearlessModeBtn").textContent =
+          fearlessMode === "HARD" ? "Mode: Hard" : "Mode: Soft";
+      }
 
       if (saved && (saved.fmt === "BO3" || saved.fmt === "BO5")) {
         seriesFormat = saved.fmt;
