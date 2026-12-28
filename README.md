@@ -4,16 +4,16 @@ Visual **Bo3 & Bo5 Fearless Draft Organizer** in Cloud9 Blue & White for **Cloud
 
 ## What It Solves
 - **Tracks Hard & Soft Fearless Lockouts**: locks previously played champions automatically (`10/game` in Hard Fearless, `5/team/game` in Soft Fearless).
-- **Highest Win-Rate Picks & Bans First**: ranks every legal move by smoothed GRID pro win rate and player comfort.
-- **Blocks Opponent Comfort Pools**: flags 1-ban role pinches (`Pool: 1 Left!`) and `Steal` picks that save bans.
-- **1-Tap AI Full Auto**: simulates the **Current Match** (`20` turns), a full **Bo3** (`60` turns), or a full **Bo5** (`100` turns) live or instantly.
+- **Single Decisive Best Move**: recommends the #1 highest win-rate pick or ban for the current turn.
+- **Live AI Suggestion + Bo3/Bo5 Sync**: updates the full 5-pick & 5-ban plan for the current match after every pick/ban, and syncs Fearless lockouts directly into the Bo3 / Bo5 series plan.
+- **Blocks Opponent Comfort Pools**: flags 1-ban role pinches (`POOL PINCH: 1 LEFT`) and `STEAL` picks that save bans.
 
 ## Core Views
-- **1. Best Move Now**: 3 large 1-tap recommendation cards + automatic Opponent AI replies.
-- **2. AI Full Auto**: 1-tap automated simulation for **Current Match**, **Full Bo3**, and **Full Bo5** (`Live` or `Instant`).
-- **3. Win-Rate & Block**: top opponent threats to ban, priority Cloud9 picks, and 3 denial recipes.
-- **4. Bo3 / Bo5 Plan**: non-overlapping 3-game and 5-game pick/ban roadmaps.
-- **? Guide**: built-in plain-English reference modal for Hard/Soft Fearless rules and tablet touch controls.
+- **Best Move**: 1 decisive hero card for the current turn + automatic Opponent AI replies.
+- **AI Suggestion**: live current-match 5-role lineup & 5-ban recommendation synced directly with the Bo3 / Bo5 Plan.
+- **Win-Rate & Deny**: top opponent threats to ban, priority Cloud9 picks, and 3 denial recipes.
+- **Bo3 / Bo5 Plan**: non-overlapping 3-game and 5-game series roadmaps synced live with the current match.
+- **Guide**: built-in plain-English reference modal for Hard/Soft Fearless rules and stage controls.
 
 ## Quick Start
 1. Clone the official hackathon dataset **next to** (never inside) this repository:

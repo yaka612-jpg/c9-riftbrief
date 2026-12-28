@@ -774,7 +774,162 @@
       border-bottom-color: var(--c9-blue);
     }
 
-    /* Tab 1: Best Move Cards */
+    /* Tab 1: Single #1 Best Move Hero Card */
+    .best-single-card {
+      position: relative;
+      overflow: hidden;
+      background: var(--bg-card);
+      border: 1px solid var(--c9-blue-line);
+      border-radius: 9px;
+      padding: 15px 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+    .best-single-card:hover {
+      border-color: var(--c9-blue);
+      background: var(--bg-card-hover);
+    }
+    .best-single-card.ban-card {
+      border-color: var(--red-line);
+    }
+    .best-single-card.ban-card:hover {
+      border-color: var(--red-accent);
+    }
+    .best-single-splash {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center 18%;
+      opacity: 0.18;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .best-single-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(10, 19, 34, 0.95) 28%, rgba(10, 19, 34, 0.72) 100%);
+      z-index: 1;
+      pointer-events: none;
+    }
+    .best-single-left {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex: 1;
+      min-width: 240px;
+    }
+    .best-single-img {
+      width: 66px;
+      height: 66px;
+      border-radius: 8px;
+      border: 1.5px solid var(--c9-blue);
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .best-single-card.ban-card .best-single-img {
+      border-color: var(--red-accent);
+    }
+    .best-single-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--white);
+      line-height: 1.2;
+    }
+    .best-single-meta {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+    .best-single-reasons {
+      position: relative;
+      z-index: 2;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12.5px;
+      color: var(--text-primary);
+      flex: 1.2;
+      min-width: 210px;
+    }
+    .best-single-reasons li {
+      padding-left: 12px;
+      position: relative;
+    }
+    .best-single-reasons li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 7px;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--c9-blue);
+    }
+    .best-single-card.ban-card .best-single-reasons li::before {
+      background: var(--red-accent);
+    }
+    .best-single-action {
+      position: relative;
+      z-index: 2;
+      min-height: 42px;
+      padding: 0 20px;
+      border-radius: 7px;
+      background: var(--c9-blue);
+      border: 1px solid var(--c9-blue-bright);
+      color: var(--white);
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.45px;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+    }
+    .best-single-card.ban-card .best-single-action {
+      background: rgba(229, 72, 77, 0.22);
+      border-color: var(--red-accent);
+      color: #ffc2c5;
+    }
+
+    .sync-series-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+      padding: 8px 11px;
+      border-radius: 7px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+    .sync-badge-ok {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.45px;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(45, 212, 191, 0.14);
+      border: 1px solid rgba(45, 212, 191, 0.38);
+      color: var(--pos-teal);
+    }
     .telemetry-summary-bar {
       display: flex;
       flex-wrap: wrap;
@@ -1782,7 +1937,7 @@
         <div class="panel-heading">AI DRAFT COACH</div>
         <div class="underline-tabs">
           <button id="ntab_turn" class="u-tab active" onclick="setAdvisorTab('turn')">Best Move</button>
-          <button id="ntab_wline" class="u-tab" onclick="setAdvisorTab('wline')">AI Full Auto</button>
+          <button id="ntab_wline" class="u-tab" onclick="setAdvisorTab('wline')">AI Suggestion</button>
           <button id="ntab_deny" class="u-tab" onclick="setAdvisorTab('deny')">Win-Rate &amp; Deny</button>
           <button id="ntab_series" class="u-tab" onclick="setAdvisorTab('series')">Bo3 / Bo5 Plan</button>
         </div>
@@ -1885,9 +2040,9 @@
         <div class="ref-card">
           <h3>3. Tablet &amp; Stage Controls</h3>
           <ul>
-            <li><strong>AI Full Auto:</strong> 1-tap simulates the <strong>Current Match</strong> (20 turns), <strong>Full Bo3</strong> (60 turns), or <strong>Full Bo5</strong> (100 turns) in Live or Instant mode.</li>
-            <li><strong>Touch-Safe Pool:</strong> Tapping a grid portrait opens a preview confirm bar so tablet scrolling never triggers an accidental lock.</li>
-            <li><strong>Clean Rewind:</strong> Tap the top-right Undo button anytime to pause playback and step back cleanly.</li>
+            <li><strong>Best Move (1 Choice):</strong> Displays the single highest-value pick or ban for the active turn.</li>
+            <li><strong>AI Suggestion + Bo3/Bo5 Sync:</strong> Dynamically lists the recommended 5 picks &amp; 5 bans for the current match based on live picks/bans, and syncs directly into the Bo3 / Bo5 Plan.</li>
+            <li><strong>Clean Rewind:</strong> Tap the top-right Undo button anytime to step back cleanly.</li>
           </ul>
         </div>
       </div>
@@ -2445,114 +2600,35 @@
       playNextTick();
     }
 
+    let syncFlashActive = false;
+
+    function syncSuggestionToSeriesPlan(targetFmt) {
+      if (targetFmt === "BO3" || targetFmt === "BO5") {
+        if (seriesFormat !== targetFmt) {
+          setSeriesFormat(targetFmt);
+        }
+      }
+      syncFlashActive = true;
+      setAdvisorTab("series");
+      setTimeout(() => {
+        syncFlashActive = false;
+        if (latestState && advisorTab === "series") {
+          renderAdvisorPanel(latestState);
+        }
+      }, 1800);
+    }
+
     function renderAdvisorPanel(d) {
       const body = document.getElementById("advisorBody");
 
-      // TAB 2: AI FULL AUTO (Horizontal Tactical Rows matching approved JPG)
+      // TAB 2: AI SUGGESTION (Current Match 5 Picks + 5 Bans based on live bans/picks, synced with Bo3/Bo5 Plan)
       if (advisorTab === "wline") {
-        const curScopeActive = (autoFullSimResult && autoFullSimResult.scope === "CURRENT") || (autoFullRunning && autoFullScope === "CURRENT");
-        const bo3ScopeActive = (autoFullSimResult && autoFullSimResult.scope === "BO3") || (autoFullRunning && autoFullScope === "BO3");
-        const bo5ScopeActive = (autoFullSimResult && autoFullSimResult.scope === "BO5") || (autoFullRunning && autoFullScope === "BO5");
+        const wl = d.live_whole_line || { full_line_wr: d.projected_c9_wr, comp_traits: [], lineup: [], bans: [], next_move: null };
+        const traitsText = (wl.comp_traits || []).slice(0, 2).join(" • ");
+        const nextBtnHtml = wl.next_move
+          ? `<button class="ctrl-btn primary no-print" onclick="lockChampion('${wl.next_move.id}')">Lock Next: ${wl.next_move.action === "BAN" ? "Ban" : "Pick"} ${wl.next_move.name}</button>`
+          : "";
 
-        const toolbarHtml = `
-          <div class="auto-toolbar no-print">
-            <div class="auto-btn-group">
-              <button class="auto-pill-btn ${curScopeActive ? "active-scope" : ""}" onclick="runAiFullAuto('CURRENT')">
-                Auto: Current Match
-              </button>
-              <button class="auto-pill-btn ${bo3ScopeActive ? "active-scope" : ""}" onclick="runAiFullAuto('BO3')">
-                Auto: Full Bo3
-              </button>
-              <button class="auto-pill-btn ${bo5ScopeActive ? "active-scope" : ""}" onclick="runAiFullAuto('BO5')">
-                Auto: Full Bo5
-              </button>
-            </div>
-            <div style="display:flex;align-items:center;gap:12px;">
-              ${autoFullRunning ? `
-                <button class="load-board-btn" style="border-color:var(--c9-blue);color:var(--c9-blue-bright);" onclick="applyCompletedAutoSim(autoFullSimResult)">Finish Instant</button>
-                <button class="load-board-btn" style="border-color:var(--red-line);color:#ff989c;" onclick="stopAutoFullSimulation(true)">Stop</button>
-              ` : ""}
-              <div class="speed-text-switch">
-                <button class="spd-opt ${autoPlaySpeed === "LIVE" ? "active" : ""}" onclick="setAutoPlaySpeed('LIVE')">Live</button>
-                <span class="spd-sep">|</span>
-                <button class="spd-opt ${autoPlaySpeed === "INSTANT" ? "active" : ""}" onclick="setAutoPlaySpeed('INSTANT')">Instant</button>
-              </div>
-            </div>
-          </div>
-        `;
-
-        if (autoFullRunning) {
-          const rowsDuringRun = (autoFullSimResult && autoFullSimResult.matches)
-            ? autoFullSimResult.matches.map(m => {
-                const isCur = m.game_number - 1 === activeGameIndex;
-                const done = customFinishedGames.some(g => g.game === m.game_number);
-                const statusTxt = done ? "COMPLETED" : (isCur ? "ACTIVE" : "QUEUED");
-                const c9Icons = (m.c9_slots || []).map(s => `<img src="${s.icon}" alt="${s.champ_name}" title="${s.role}: ${s.champ_name}" />`).join("");
-                return `
-                  <div class="sim-row ${isCur ? "active-board" : ""}">
-                    <div class="sim-g-tag">G${m.game_number} • ${statusTxt}</div>
-                    <div class="sim-portraits-wrap">
-                      <div class="sim-mini-5">${done || isCur ? c9Icons : ""}</div>
-                    </div>
-                    <div class="sim-wr-col"><strong>${m.projected_c9_wr}%</strong> C9 WIN</div>
-                    <div class="sim-actions-col">
-                      ${isCur ? `<span class="active-draft-pill">${autoFullProgressText || "SIMULATING"}</span>` : ""}
-                    </div>
-                  </div>
-                `;
-              }).join("")
-            : `<div class="telemetry-summary-bar"><strong>${autoFullProgressText}</strong><span>Tap Stop anytime to take manual control</span></div>`;
-
-          body.innerHTML = toolbarHtml + `<div class="sim-rows">${rowsDuringRun}</div>`;
-          return;
-        }
-
-        if (autoFullSimResult && autoFullSimResult.matches && autoFullSimResult.matches.length) {
-          const sim = autoFullSimResult;
-          const summaryBar = `
-            <div class="telemetry-summary-bar">
-              <div>
-                <strong>${sim.scope === "CURRENT" ? `G${sim.matches[0].game_number} COMPLETE` : `${sim.scope} COMPLETE (${sim.total_turns_simulated} TURNS)`}</strong>
-                &nbsp;•&nbsp;
-                AVG C9 WIN: <strong class="num" style="color:var(--c9-blue-bright);">${sim.average_c9_wr}%</strong>
-                &nbsp;•&nbsp;
-                <span class="num">${sim.unique_total_picks} UNIQUE PICKS (${sim.fearless_mode})</span>
-              </div>
-            </div>
-          `;
-
-          const rowsHtml = sim.matches.map((m, idx) => {
-            const isShown = m.game_number - 1 === activeGameIndex && draftActions.length === 20;
-            const c9Mini = (m.c9_slots || []).map(s =>
-              `<img src="${s.icon}" alt="${s.champ_name}" title="C9 ${s.role}: ${s.champ_name}" />`
-            ).join("");
-            const oppMini = (m.opp_slots || []).map(s =>
-              `<img src="${s.icon}" alt="${s.champ_name}" title="${sim.opponent_name} ${s.role}: ${s.champ_name}" />`
-            ).join("");
-
-            return `
-              <div class="sim-row ${isShown ? "active-board" : ""}">
-                <div class="sim-g-tag">G${m.game_number} • ${m.fearless_locked_count} LOCKED</div>
-                <div class="sim-portraits-wrap">
-                  <div class="sim-mini-5">${c9Mini}</div>
-                  <span class="sim-vs-lbl">vs</span>
-                  <div class="sim-mini-5 opp-5">${oppMini}</div>
-                </div>
-                <div class="sim-wr-col"><strong>${m.projected_c9_wr}%</strong> C9 WIN PROJ.</div>
-                <div class="sim-actions-col no-print">
-                  ${isShown ? `<span class="active-draft-pill">ACTIVE BOARD</span>` : ""}
-                  <button class="load-board-btn" onclick="viewSimulatedMatchOnBoard(${idx})">LOAD BOARD</button>
-                </div>
-              </div>
-            `;
-          }).join("");
-
-          body.innerHTML = toolbarHtml + summaryBar + `<div class="sim-rows">${rowsHtml}</div>`;
-          return;
-        }
-
-        // Initial preview before clicking Auto
-        const wl = d.live_whole_line || { full_line_wr: d.projected_c9_wr, comp_traits: [], lineup: [], bans: [] };
         const slotsHtml = (wl.lineup || []).map(s => {
           const cls = "wl-slot" + (s.locked ? " locked" : "") + (s.is_next_turn ? " next-turn" : "");
           const clickAttr = (!s.locked && d.turn.action === "PICK" && d.turn.actor === "C9")
@@ -2564,62 +2640,107 @@
               <img src="${s.icon}" alt="${s.name}" />
               <div class="wl-name">${s.name}</div>
               <div class="wl-player">${s.player}</div>
-              <span class="wl-tag">${s.tag}</span>
+              <span class="wl-tag" style="${s.locked ? "background:var(--c9-blue);color:#fff;" : ""}">${s.tag}</span>
+              <div style="font-size:10.5px;color:var(--text-secondary);line-height:1.25;">${s.reason || ""}</div>
             </div>
           `;
         }).join("");
 
         const bansHtml = (wl.bans || []).map((b, idx) => {
           const cls = "wl-ban-chip" + (b.locked ? " locked" : "");
+          const nextStyle = b.is_next_turn ? "border-color:var(--red-accent);box-shadow:inset 0 0 0 1px var(--red-accent);" : "";
           const clickAttr = (!b.locked && d.turn.action === "BAN" && d.turn.actor === "C9")
             ? `onclick="lockChampion('${b.id}')"`
             : "";
           return `
-            <span class="${cls}" ${clickAttr}>
+            <span class="${cls}" style="${nextStyle}" ${clickAttr}>
               <img src="${b.icon}" alt="${b.name}" />
-              B${idx + 1} ${b.name} (${b.wr_pct}%)
+              B${idx + 1} ${b.name} (${b.wr_pct}%)${b.is_next_turn ? " • NEXT" : ""}
             </span>
           `;
         }).join("");
 
-        body.innerHTML = toolbarHtml + `
+        const upcomingSummary = (d.series_roadmap || [])
+          .map(m => {
+            const names = (m.picks || []).map(p => p.name).join(", ");
+            return `<span style="margin-right:10px;"><strong style="color:${m.match_number === d.game_number ? "var(--c9-blue-bright)" : "var(--white)"};">G${m.match_number}:</strong> ${names}</span>`;
+          })
+          .join("");
+
+        body.innerHTML = `
           <div class="telemetry-summary-bar">
-            <div><strong>AI 5-ROLE LINEUP</strong> &nbsp;•&nbsp; <strong class="num" style="color:var(--c9-blue-bright);">${wl.full_line_wr}% C9 WIN</strong></div>
-            <span>Tap Current Match, Full Bo3, or Full Bo5 above</span>
+            <div>
+              <strong>CURRENT MATCH (G${d.game_number}) AI SUGGESTION</strong>
+              &nbsp;•&nbsp;
+              <strong class="num" style="color:var(--c9-blue-bright);">${wl.full_line_wr}% C9 WIN</strong>
+              ${traitsText ? `&nbsp;•&nbsp;<span>${traitsText}</span>` : ""}
+            </div>
+            <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;" class="no-print">
+              ${nextBtnHtml}
+              <button class="ctrl-btn side-blue" onclick="syncSuggestionToSeriesPlan('BO3')">Sync Bo3 Plan</button>
+              <button class="ctrl-btn side-blue" onclick="syncSuggestionToSeriesPlan('BO5')">Sync Bo5 Plan</button>
+            </div>
           </div>
+
           <div class="wline-5grid">${slotsHtml}</div>
+
           <div class="wline-bans">
-            <span style="font-size:10.5px;font-weight:800;letter-spacing:0.5px;color:var(--text-secondary);margin-right:4px;">AI 5 BANS:</span>
+            <span style="font-size:10.5px;font-weight:800;letter-spacing:0.5px;color:var(--text-secondary);margin-right:4px;">SUGGESTED BANS (G${d.game_number}):</span>
             ${bansHtml}
+          </div>
+
+          <div class="sync-series-strip">
+            <div style="flex:1;min-width:220px;">
+              <span class="sync-badge-ok">SYNCED WITH ${d.series_format} PLAN</span>
+              <div style="margin-top:5px;line-height:1.45;">${upcomingSummary}</div>
+            </div>
+            <button class="load-board-btn no-print" onclick="syncSuggestionToSeriesPlan('${d.series_format}')">OPEN ${d.series_format} PLAN</button>
           </div>
         `;
         return;
       }
 
-      // TAB 4: Bo3 / Bo5 Plan
+      // TAB 4: Bo3 / Bo5 Plan (Live-Synced with Current Match AI Suggestion)
       if (advisorTab === "series") {
+        const syncHeader = `
+          <div class="telemetry-summary-bar">
+            <div>
+              <span class="sync-badge-ok">${syncFlashActive ? "SYNCED JUST NOW" : "LIVE SYNCED"}</span>
+              &nbsp;
+              <strong>${d.series_format} SERIES PLAN</strong> — G${d.game_number} matches AI Suggestion &amp; carries Fearless locks into upcoming games
+            </div>
+            <div class="seg-pair no-print">
+              <button class="seg-btn ${d.series_format === "BO3" ? "active" : ""}" onclick="setSeriesFormat('BO3')">Bo3</button>
+              <button class="seg-btn ${d.series_format === "BO5" ? "active" : ""}" onclick="setSeriesFormat('BO5')">Bo5</button>
+            </div>
+          </div>
+        `;
+
         const cardsHtml = (d.series_roadmap || []).map(m => {
           const isCur = m.match_number - 1 === activeGameIndex;
+          const statusBadge = m.status === "COMPLETED"
+            ? "COMPLETED"
+            : (isCur ? "CURRENT • SYNCED" : `${m.locked_before} LOCKED`);
           const bansHtml = (m.bans || []).map(b => `
-            <span class="rm-pill ban-p">
+            <span class="rm-pill ban-p" style="${b.locked ? "opacity:0.65;" : ""}">
               <img src="${b.icon}" alt="${b.name}" />
               ${b.name} ${b.wr_pct}%
             </span>
           `).join("");
           const picksHtml = (m.picks || []).map(p => `
-            <span class="rm-pill">
+            <span class="rm-pill" style="${p.locked ? "border-color:var(--c9-blue);background:var(--c9-blue-soft);" : ""}">
               <img src="${p.icon}" alt="${p.name}" />
               ${p.name} (${p.role})
             </span>
           `).join("");
           const jumpBtn = !isCur
             ? `<button class="load-board-btn no-print" style="width:100%;" onclick="switchBo5Game(${m.match_number - 1});setAdvisorTab('turn');">LOAD GAME ${m.match_number}</button>`
-            : `<div style="font-size:10.5px;letter-spacing:0.45px;color:var(--c9-blue-bright);font-weight:700;text-align:center;padding:6px 0;text-transform:uppercase;">ACTIVE MATCH</div>`;
+            : `<div style="font-size:10.5px;letter-spacing:0.45px;color:var(--c9-blue-bright);font-weight:700;text-align:center;padding:6px 0;text-transform:uppercase;">ACTIVE MATCH (SYNCED)</div>`;
 
           return `
             <div class="rm-card ${isCur ? "current" : ""}">
               <div class="rm-top">
-                <span class="rm-title">G${m.match_number} • ${m.locked_before} LOCKED</span>
+                <span class="rm-title">G${m.match_number} • ${statusBadge}</span>
                 <span class="rm-wr">${m.projected_wr}% WIN</span>
               </div>
               <div class="rm-label">Target Bans</div>
@@ -2632,7 +2753,7 @@
           `;
         }).join("");
 
-        body.innerHTML = `<div class="roadmap-grid">${cardsHtml}</div>`;
+        body.innerHTML = syncHeader + `<div class="roadmap-grid">${cardsHtml}</div>`;
         return;
       }
 
@@ -2692,7 +2813,7 @@
         return;
       }
 
-      // TAB 1: Best Move
+      // TAB 1: Best Move (1 Single Recommendation Card ONLY)
       if (d.turn.complete) {
         const bullets = (d.post_summary || []).map(b => `
           <div class="rec-card" style="cursor:default;">
@@ -2714,46 +2835,33 @@
         return;
       }
 
-      const oa = d.opening_advice || { highest_wr_bans: [], highest_wr_picks: [] };
-      const bestBan = (oa.highest_wr_bans || [])[0];
-      const bestPick = (oa.highest_wr_picks || [])[0];
-      const topDeny = (d.denial_playbook || [])[0];
+      const isBan = d.turn.action === "BAN";
+      const best = d.best_move || (d.top_cards || [])[0];
+      if (!best) {
+        body.innerHTML = `<div class="telemetry-summary-bar"><span>Waiting for next draft step...</span></div>`;
+        return;
+      }
 
-      const summaryLine = `
-        <div class="telemetry-summary-bar">
-          <div>
-            <strong>PRIORITY BAN:</strong> ${bestBan ? `${bestBan.name} (${bestBan.wr_pct}% WR)` : "N/A"}
-            &nbsp;•&nbsp;
-            <strong>PRIORITY PICK:</strong> ${bestPick ? `${bestPick.name} (${bestPick.wr_pct}% WR)` : "N/A"}
-            &nbsp;•&nbsp;
-            <strong>DENIAL TARGET:</strong> ${topDeny ? topDeny.title : "Balanced"}
+      const lis = (best.bullets || []).map(line => `<li>${line}</li>`).join("");
+      const ctaText = isBan ? `Ban ${best.name}` : `Lock ${best.name}`;
+      const splashStyle = best.splash ? `style="background-image:url('${best.splash}')"` : "";
+      const recHeaderTag = isBan ? `#1 RECOMMENDED BAN • ${best.badge}` : `#1 RECOMMENDED PICK • ${best.badge}`;
+
+      body.innerHTML = `
+        <div class="best-single-card ${isBan ? "ban-card" : ""}" onclick="lockChampion('${best.id}')">
+          <div class="best-single-splash" ${splashStyle}></div>
+          <div class="best-single-left">
+            <img class="best-single-img" src="${best.icon}" alt="${best.name}" />
+            <div>
+              <span class="rec-badge">${recHeaderTag}</span>
+              <div class="best-single-title">${best.name}</div>
+              <div class="best-single-meta">${best.role}${best.player ? " • " + best.player : ""}</div>
+            </div>
           </div>
+          <ul class="best-single-reasons">${lis}</ul>
+          <div class="best-single-action no-print">${ctaText}</div>
         </div>
       `;
-
-      const isBan = d.turn.action === "BAN";
-      const cardsHtml = (d.top_cards || []).slice(0, 3).map(c => {
-        const lis = (c.bullets || []).map(line => `<li>${line}</li>`).join("");
-        const ctaText = isBan ? `Ban ${c.name}` : `Lock ${c.name}`;
-        return `
-          <div class="rec-card ${isBan ? "ban-card" : ""}" onclick="lockChampion('${c.id}')">
-            <div>
-              <div class="rec-top" style="margin-bottom:8px;">
-                <img class="rec-img" src="${c.icon}" alt="${c.name}" />
-                <div>
-                  <span class="rec-badge">${c.badge}</span>
-                  <div class="rec-name">${c.name}</div>
-                  <div class="rec-meta">${c.role}${c.player ? " • " + c.player : ""}</div>
-                </div>
-              </div>
-              <ul class="rec-points">${lis}</ul>
-            </div>
-            <div class="rec-cta">${ctaText}</div>
-          </div>
-        `;
-      }).join("");
-
-      body.innerHTML = summaryLine + `<div class="rec-grid">${cardsHtml}</div>`;
     }
 
     function renderArena(d) {
@@ -2802,8 +2910,8 @@
         if (d.turn.actor === "C9") {
           hl.textContent = `${d.turn.side} ${phaseUpper} — STEP ${stepPad} / 20`;
           sub.textContent = d.turn.action === "BAN"
-            ? "Tap a card to ban, select from pool, or run AI Full Auto"
-            : "Tap a card to pick, select from pool, or run AI Full Auto";
+            ? "Tap the Best Move card to ban, review AI Suggestion, or select from pool"
+            : "Tap the Best Move card to pick, review AI Suggestion, or select from pool";
         } else {
           hl.textContent = `${d.opponent_name.toUpperCase()} ${phaseUpper} — STEP ${stepPad} / 20`;
           sub.textContent = autoOpponentAi

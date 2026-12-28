@@ -134,8 +134,11 @@ def _build_series_roadmap(
     c9_pools: Dict[str, Dict[str, Any]],
     opp_pools: Dict[str, Dict[str, Any]],
     is_soft: bool = False,
+    live_current_suggestion: Optional[Dict[str, Any]] = None,
+    current_opp_picks: Optional[List[str]] = None,
+    current_in_game_used: Optional[Set[str]] = None,
 ) -> List[Dict[str, Any]]:
-    """Generate a non-overlapping Bo3 (3-match) or Bo5 (5-match) Fearless Pick/Ban plan."""
+    """Generate a non-overlapping Bo3 (3-match) or Bo5 (5-match) Fearless Pick/Ban plan synced with current match."""
     roadmap: List[Dict[str, Any]] = []
     burned_c9: Set[str] = set()
     burned_opp: Set[str] = set()
@@ -198,6 +201,78 @@ def _build_series_roadmap(
 
     for m_num in range(len(roadmap) + 1, total_matches + 1):
         locked_before = len(burned_c9)
+
+        # Sync Current Active Match 1-for-1 with Live AI Suggestion (based on current bans & picks on board)
+        if m_num == current_game_num and live_current_suggestion:
+            cur_lineup = live_current_suggestion.get("lineup") or []
+            cur_bans = live_current_suggestion.get("bans") or []
+            match_picks = [
+                {
+                    "id": s["id"],
+                    "name": s["name"],
+                    "role": s["role"],
+                    "player": s["player"],
+                    "icon": s["icon"],
+                    "wr_pct": s["wr_pct"],
+                    "locked": bool(s.get("locked")),
+                }
+                for s in cur_lineup
+                if s.get("id") in champ_map
+            ]
+            match_pick_ids = {p["id"] for p in match_picks}
+            match_bans = [
+                {
+                    "id": b["id"],
+                    "name": b["name"],
+                    "role": b["role"],
+                    "icon": b["icon"],
+                    "wr_pct": b["wr_pct"],
+                    "locked": bool(b.get("locked")),
+                }
+                for b in cur_bans[:5]
+                if b.get("id") in champ_map
+            ]
+            match_ban_ids = {b["id"] for b in match_bans}
+
+            sim_opp_ids = {cid for cid in (current_opp_picks or []) if cid in champ_map}
+            opp_filled_now = set(_assign_picks_to_roles(list(sim_opp_ids), champ_map).keys())
+            blocked_now = set(current_in_game_used or set()) | match_pick_ids | match_ban_ids
+
+            for r in ROLES:
+                if r in opp_filled_now:
+                    continue
+                for p in opp_pools[r]["picks"]:
+                    cid = p["id"]
+                    if cid not in burned_opp and cid not in blocked_now and cid not in sim_opp_ids and cid in champ_map:
+                        sim_opp_ids.add(cid)
+                        break
+
+            if is_soft:
+                burned_c9.update(match_pick_ids)
+                burned_opp.update(sim_opp_ids)
+            else:
+                burned_c9.update(match_pick_ids | sim_opp_ids)
+                burned_opp.update(match_pick_ids | sim_opp_ids)
+
+            locked_cnt = sum(1 for p in match_picks if p["locked"])
+            roadmap.append(
+                {
+                    "match_number": m_num,
+                    "status": "CURRENT",
+                    "synced_live": True,
+                    "locked_before": locked_before,
+                    "projected_wr": int(live_current_suggestion.get("full_line_wr", 56)),
+                    "headline": f"Match {m_num}: Live Synced AI Suggestion",
+                    "deny_goal": f"Synced with current match board ({locked_cnt}/5 C9 picks locked; carries locks into Matches {m_num + 1}–{total_matches})."
+                    if m_num < total_matches
+                    else f"Synced with current decider board ({locked_cnt}/5 C9 picks locked).",
+                    "bans": match_bans[:3],
+                    "all_bans": match_bans,
+                    "picks": match_picks,
+                }
+            )
+            continue
+
         # Rank opponent roles by how vulnerable they are at this stage of the series
         role_vuln: List[Tuple[int, float, str]] = []
         for r in ROLES:
@@ -533,7 +608,7 @@ def analyze_fearless_draft(
                     "wr_swing": wr_swing,
                     "icon": champ.get("icon", champ_icon_url(p["id"])),
                     "splash": champ.get("splash", champ_splash_url(p["id"])),
-                    "badge": f"🔥 {opp_wr_pct}% WR • PINCH" if is_last_pinch else f"⛔ {opp_wr_pct}% OPP WR",
+                    "badge": f"{opp_wr_pct}% WR • PINCH" if is_last_pinch else f"{opp_wr_pct}% OPP WR",
                     "score": round(score, 1),
                     "bullets": [b1, b2],
                     "bullet": f"Ban {champ['name']} ({role}) — {b1}; {b2}.",
@@ -554,7 +629,7 @@ def analyze_fearless_draft(
                         "wr_swing": 4,
                         "icon": c.get("icon", champ_icon_url(c["id"])),
                         "splash": c.get("splash", champ_splash_url(c["id"])),
-                        "badge": f"⛔ {g_pct}% META WR",
+                        "badge": f"{g_pct}% META WR",
                         "score": float(g_pct),
                         "bullets": [f"{g_pct}% Pro Meta Win Rate", "Blocks late counter-pick"],
                         "bullet": f"Ban {c['name']} ({g_pct}% Meta WR).",
@@ -598,7 +673,7 @@ def analyze_fearless_draft(
             b1 = f"{c9_player}: {wr_pct}% Win Rate ({p['games']}G)"
             b2 = f"Highest-WR available {role} comfort"
             is_steal = cid in opp_role_picks and role not in opp_filled_roles
-            badge = f"★ {wr_pct}% WR"
+            badge = f"{wr_pct}% WR"
 
             ctr_hits = [
                 champ_map[e]["name"]
@@ -615,24 +690,24 @@ def analyze_fearless_draft(
                 opp_p_name = opp_pools[role]["player"]
                 opp_p_wr = round(_shrunk_wr(opp_role_picks[cid]["wr"], opp_role_picks[cid]["games"], g_wr) * 100)
                 score += 14.5
-                b2 = f"Steals {opp_p_name}'s {opp_p_wr}% WR pick!"
-                badge = f"★ {wr_pct}% WR • STEAL"
+                b2 = f"Steals {opp_p_name}'s {opp_p_wr}% WR pick"
+                badge = f"{wr_pct}% WR • STEAL"
             elif ctr_hits:
                 score += 14.0
                 b2 = f"Direct counter vs {ctr_hits[0]}"
-                badge = f"⚔ {wr_pct}% WR • COUNTER"
+                badge = f"{wr_pct}% WR • COUNTER"
             elif syn_hits:
                 score += 11.0
                 b2 = f"High-WR combo with {syn_hits[0]}"
-                badge = f"★ {wr_pct}% WR • COMBO"
+                badge = f"{wr_pct}% WR • COMBO"
             elif not c9_has_frontline and "frontline" in champ.get("tags", []) and len(c9_picks_list) >= 2:
                 score += 9.5
                 b2 = "Completes frontline engage"
-                badge = f"🛡 {wr_pct}% WR • TANK"
+                badge = f"{wr_pct}% WR • TANK"
             elif not c9_has_ap and "ap" in champ.get("tags", []) and len(c9_picks_list) >= 2:
                 score += 9.5
                 b2 = "Balances magic damage threat"
-                badge = f"✦ {wr_pct}% WR • AP"
+                badge = f"{wr_pct}% WR • AP"
 
             pick_candidates.append(
                 {
@@ -955,8 +1030,8 @@ def analyze_fearless_draft(
                 "icon": ch.get("icon", champ_icon_url(cid)),
                 "wr_pct": wr_val,
                 "locked": True,
-                "tag": "✓ LOCKED",
-                "reason": "Already locked on board",
+                "tag": "LOCKED",
+                "reason": "Locked in current match",
                 "score": 999.0,
             }
 
@@ -1149,7 +1224,16 @@ def analyze_fearless_draft(
         "next_move": next_line_move,
     }
 
-    # 8. Multi-Match Bo3 / Bo5 Non-Overlapping Pick/Ban Series Roadmap
+    # Align the #1 single Best Move card with the live AI Suggestion next move
+    if next_line_move:
+        target_pool = ban_candidates if active_action == "BAN" else pick_candidates
+        matched_best = next((c for c in target_pool if c["id"] == next_line_move["id"]), None)
+        if matched_best:
+            top_cards = [matched_best] + [c for c in top_cards if c["id"] != matched_best["id"]]
+            top_cards = top_cards[:3]
+    best_move = top_cards[0] if top_cards else None
+
+    # 8. Multi-Match Bo3 / Bo5 Non-Overlapping Pick/Ban Series Roadmap (Live-Synced with Current Match AI Suggestion)
     current_game_num = len(trimmed_prev_games) + 1
     series_roadmap = _build_series_roadmap(
         total_matches=total_matches,
@@ -1160,6 +1244,9 @@ def analyze_fearless_draft(
         c9_pools=c9_pools,
         opp_pools=opp_pools,
         is_soft=is_soft,
+        live_current_suggestion=live_whole_line,
+        current_opp_picks=opp_picks_list,
+        current_in_game_used=in_game_used,
     )
 
     post_summary: List[str] = []
@@ -1199,6 +1286,7 @@ def analyze_fearless_draft(
         "wr_delta": f"+{wr_delta}%" if wr_delta >= 0 else f"{wr_delta}%",
         "turn": turn_info,
         "opponent_ai_move": opponent_ai_move,
+        "best_move": best_move,
         "top_cards": top_cards,
         "live_whole_line": live_whole_line,
         "opening_advice": {

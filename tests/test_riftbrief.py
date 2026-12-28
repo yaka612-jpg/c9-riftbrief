@@ -208,6 +208,47 @@ class RiftBriefBlueprintBTests(unittest.TestCase):
         self.assertEqual(bo5_soft["unique_c9_picks"], 25)
         self.assertEqual(bo5_soft["matches"][4]["c9_locked_count"], 20)
 
+    def test_best_move_single_and_ai_suggestion_syncs_with_bo3_bo5_plan(self):
+        for fmt, expected_games in (("BO3", 3), ("BO5", 5)):
+            st0 = analyze_fearless_draft(
+                opponent_id="tl_lta",
+                previous_games=[],
+                c9_side="BLUE",
+                draft_actions=[],
+                series_format=fmt,
+                corpus=None,
+            )
+            self.assertIsNotNone(st0["best_move"])
+            sug_ids_0 = [s["id"] for s in st0["live_whole_line"]["lineup"]]
+            plan_g1_ids_0 = [p["id"] for p in st0["series_roadmap"][0]["picks"]]
+            # Current match in Bo3/Bo5 Plan must match AI Suggestion 1-for-1
+            self.assertEqual(sug_ids_0, plan_g1_ids_0)
+            self.assertEqual(len(st0["series_roadmap"]), expected_games)
+
+            # Banning G1's suggested TOP pick must dynamically update BOTH AI Suggestion and Bo3/Bo5 Plan G1,
+            # while maintaining zero duplicate Cloud9 picks across the entire Bo3/Bo5 series!
+            banned_top = sug_ids_0[0]
+            st1 = analyze_fearless_draft(
+                opponent_id="tl_lta",
+                previous_games=[],
+                c9_side="BLUE",
+                draft_actions=[
+                    {"side": "BLUE", "action": "BAN", "champ_id": st0["best_move"]["id"]},
+                    {"side": "RED", "action": "BAN", "champ_id": banned_top},
+                ],
+                series_format=fmt,
+                corpus=None,
+            )
+            sug_ids_1 = [s["id"] for s in st1["live_whole_line"]["lineup"]]
+            plan_g1_ids_1 = [p["id"] for p in st1["series_roadmap"][0]["picks"]]
+            self.assertNotIn(banned_top, sug_ids_1)
+            self.assertEqual(sug_ids_1, plan_g1_ids_1)
+
+            all_series_c9_picks = [
+                p["id"] for m in st1["series_roadmap"] for p in m["picks"]
+            ]
+            self.assertEqual(len(all_series_c9_picks), len(set(all_series_c9_picks)))
+
 
 if __name__ == "__main__":
     unittest.main()
