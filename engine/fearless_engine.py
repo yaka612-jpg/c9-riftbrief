@@ -1,10 +1,11 @@
 """Backend analytics for Bo5 Fearless Draft & Macro Scouting.
 
-All statistical scoring stays inside this module; output returned to the UI
-and API consists strictly of concise, plain-English coach bullet points.
+Supports BOTH the official 745-series `STL_DATA_DIR` corpus (`stl_loader.py`)
+and the built-in offline snapshot (`pro_dataset.py`), while outputting
+strictly short, plain-English coach bullet points.
 """
 
-from typing import Any, Dict, List, Set
+from typing import Any, Dict, List, Optional, Set
 
 from engine.pro_dataset import (
     C9_ROSTER_COMFORT,
@@ -13,23 +14,28 @@ from engine.pro_dataset import (
     OPPONENT_PROFILES,
     ROLES,
 )
+from engine.stl_loader import C9_TEAM_ID, StlGridCorpus
 
 
-def compute_fearless_locked(previous_games: List[Dict[str, Any]]) -> List[str]:
+def compute_fearless_locked(previous_games: List[Dict[str, Any]], valid_ids: Optional[Set[str]] = None) -> List[str]:
     """Return sorted unique champion IDs locked out by prior Bo5 games."""
+    allowed = valid_ids if valid_ids is not None else set(CHAMP_BY_ID.keys())
     locked: Set[str] = set()
     for g in previous_games:
         for cid in g.get("c9_picks", []):
-            if cid in CHAMP_BY_ID:
+            if cid in allowed:
                 locked.add(cid)
         for cid in g.get("opp_picks", []):
-            if cid in CHAMP_BY_ID:
+            if cid in allowed:
                 locked.add(cid)
     return sorted(locked)
 
 
-def build_macro_scouting_brief(opponent_id: str) -> Dict[str, Any]:
+def build_macro_scouting_brief(opponent_id: str, corpus: Optional[StlGridCorpus] = None) -> Dict[str, Any]:
     """Generate 4 concise stage-ready macro scouting bullets for an opponent."""
+    if corpus and corpus.available and opponent_id in corpus.teams:
+        return corpus.build_live_scouting_brief(opponent_id)
+
     profile = OPPONENT_PROFILES.get(opponent_id) or OPPONENT_PROFILES["tl_lta"]
     m = profile["macro_metrics"]
 
@@ -58,36 +64,19 @@ def build_macro_scouting_brief(opponent_id: str) -> Dict[str, Any]:
         f"Forces Atakhan river fights ({atakhan_pct}% contest rate) and averages "
         f"+{m['baron_powerplay_gold']}g on Baron power plays."
     )
-
-    if blue_pct - red_pct >= 15:
-        side_bullet = (
-            f"Heavy Blue-side reliance ({blue_pct}% Blue win rate vs {red_pct}% Red) — "
-            f"struggles when forced to blind-pick Top/Mid on Red."
-        )
-    else:
-        side_bullet = (
-            f"Balanced side rates ({blue_pct}% Blue / {red_pct}% Red) — "
-            f"saves Red R5 counter-pick for Mid or Support."
-        )
-
-    if deep_pct <= 40:
-        bo5_bullet = (
-            f"Sharp Game 4–5 drop-off ({deep_pct}% win rate) once top 2 comfort picks per role are Fearless-locked."
-        )
-    else:
-        bo5_bullet = (
-            f"Resilient in Games 4–5 ({deep_pct}% win rate) — target single-role pinch bans instead of spreading bans."
-        )
+    side_bullet = f"Blue {blue_pct}% vs Red {red_pct}% • Game 4–5 win rate: {deep_pct}%."
 
     return {
+        "source": "pro_snapshot_fallback",
         "opponent_id": profile["id"],
         "opponent_name": profile["name"],
         "matches_analyzed": profile["matches_analyzed"],
+        "telemetry_games": profile["matches_analyzed"],
         "headline_bullets": [
             {"label": "Early Map (0–14m)", "detail": early_bullet},
             {"label": "Coach Counter-Call", "detail": early_action},
             {"label": "Mid-Game Setup (15–25m)", "detail": mid_bullet},
-            {"label": "Side & Bo5 Stamina", "detail": f"{side_bullet} {bo5_bullet}"},
+            {"label": "Side & Bo5 Stamina", "detail": side_bullet},
         ],
     }
 
@@ -99,10 +88,32 @@ def analyze_fearless_draft(
     c9_picks: List[str],
     opp_picks: List[str],
     c9_side: str = "BLUE",
+    corpus: Optional[StlGridCorpus] = None,
 ) -> Dict[str, Any]:
     """Evaluate current Bo5 Fearless state, detect role pinches, and rank next bans/picks."""
-    profile = OPPONENT_PROFILES.get(opponent_id) or OPPONENT_PROFILES["tl_lta"]
-    fearless_locked = set(compute_fearless_locked(previous_games))
+    use_stl = bool(corpus and corpus.available and opponent_id in corpus.teams)
+    if use_stl and corpus is not None:
+        champ_map = corpus.champ_by_slug
+        all_champs = corpus.champions
+        opp_pools = corpus.get_active_roster_pools(opponent_id)
+        c9_pools = corpus.get_active_roster_pools(C9_TEAM_ID)
+        opp_telemetry = corpus.compute_team_telemetry(opponent_id)
+        need_grubs = opp_telemetry["first_grub_rate"] >= 0.55
+    else:
+        champ_map = CHAMP_BY_ID
+        all_champs = CHAMPIONS
+        profile = OPPONENT_PROFILES.get(opponent_id) or OPPONENT_PROFILES["tl_lta"]
+        opp_pools = profile["player_pools"]
+        c9_pools = {
+            r: {
+                "player": f"C9 {r}",
+                "picks": [{"id": cid, "games": 5, "wr": 0.65, "tier": "S"} for cid in C9_ROSTER_COMFORT[r]],
+            }
+            for r in ROLES
+        }
+        need_grubs = profile["macro_metrics"]["voidgrub_rate_14m"] >= 0.65
+
+    fearless_locked = set(compute_fearless_locked(previous_games, set(champ_map.keys())))
     unavailable: Set[str] = (
         fearless_locked
         | set(current_bans)
@@ -110,32 +121,29 @@ def analyze_fearless_draft(
         | set(opp_picks)
     )
 
-    # Identify which roles are already drafted in the current game
     opp_filled_roles: Set[str] = set()
     for cid in opp_picks:
-        champ = CHAMP_BY_ID.get(cid)
+        champ = champ_map.get(cid)
         if champ:
             opp_filled_roles.add(champ["roles"][0])
 
     c9_filled_roles: Set[str] = set()
     for cid in c9_picks:
-        champ = CHAMP_BY_ID.get(cid)
+        champ = champ_map.get(cid)
         if champ:
             c9_filled_roles.add(champ["roles"][0])
 
-    # 1. Role Pinch Radar: find opponent roles with only 1–2 comfort picks remaining
     pinch_alerts: List[Dict[str, Any]] = []
     ban_candidates: List[Dict[str, Any]] = []
 
     for role in ROLES:
-        role_info = profile["player_pools"][role]
+        role_info = opp_pools[role]
         player_name = role_info["player"]
         remaining_comfort = [
-            p for p in role_info["picks"] if p["id"] not in unavailable
+            p for p in role_info["picks"]
+            if p["id"] not in unavailable and p["id"] in champ_map
         ]
-        s_a_remaining = [
-            p for p in remaining_comfort if p["tier"] in ("S", "A")
-        ]
+        s_a_remaining = [p for p in remaining_comfort if p["tier"] in ("S", "A")]
 
         if role in opp_filled_roles:
             continue
@@ -147,38 +155,52 @@ def analyze_fearless_draft(
                     "role": role,
                     "player": player_name,
                     "bullet": (
-                        f"{player_name} ({role}) is out of S/A comfort picks — "
-                        f"expected win rate drops to {round(role_info['drop_off_wr']*100)}%."
+                        f"{player_name} ({role}) has 0 S/A comfort picks left — "
+                        f"off-comfort win rate drops to {round(role_info['drop_off_wr']*100)}%."
                     ),
                 }
             )
-        elif len(s_a_remaining) == 1:
+        elif len(s_a_remaining) <= 2:
             last_pick = s_a_remaining[0]
-            cname = CHAMP_BY_ID[last_pick["id"]]["name"]
+            cname = champ_map[last_pick["id"]]["name"]
             wr_pct = round(last_pick["wr"] * 100)
             drop_pct = round(role_info["drop_off_wr"] * 100)
-            pinch_alerts.append(
-                {
-                    "severity": "CRITICAL_PINCH",
-                    "role": role,
-                    "player": player_name,
-                    "target_champ": last_pick["id"],
-                    "bullet": (
-                        f"Ban or take {cname} → {player_name} ({role}) has 0 S/A picks left "
-                        f"(drops from {wr_pct}% to {drop_pct}% win rate)."
-                    ),
-                }
-            )
+            if len(s_a_remaining) == 1:
+                pinch_alerts.append(
+                    {
+                        "severity": "CRITICAL_PINCH",
+                        "role": role,
+                        "player": player_name,
+                        "target_champ": last_pick["id"],
+                        "bullet": (
+                            f"Ban or take {cname} → {player_name} ({role}) has 0 S/A picks left "
+                            f"({wr_pct}% across {last_pick['games']}G → {drop_pct}% off-comfort)."
+                        ),
+                    }
+                )
+            else:
+                second_name = champ_map[s_a_remaining[1]["id"]]["name"]
+                pinch_alerts.append(
+                    {
+                        "severity": "PINCH_WATCH",
+                        "role": role,
+                        "player": player_name,
+                        "target_champ": last_pick["id"],
+                        "bullet": (
+                            f"{player_name} ({role}) down to last 2 S/A picks: {cname} & {second_name}."
+                        ),
+                    }
+                )
 
         for p in remaining_comfort:
-            champ = CHAMP_BY_ID[p["id"]]
-            pinch_bonus = 22.0 if (len(s_a_remaining) == 1 and p["tier"] in ("S", "A")) else (10.0 if len(s_a_remaining) == 2 else 0.0)
-            score = (p["wr"] * 55.0) + (p["games"] * 2.5) + pinch_bonus
+            champ = champ_map[p["id"]]
+            pinch_bonus = 24.0 if (len(s_a_remaining) == 1 and p["tier"] in ("S", "A")) else (10.0 if len(s_a_remaining) == 2 else 0.0)
+            score = (p["wr"] * 52.0) + (min(p["games"], 12) * 2.6) + pinch_bonus
             why_parts = [
-                f"{player_name}'s {p['tier']}-tier comfort ({round(p['wr']*100)}% win rate across {p['games']} games)"
+                f"{player_name}'s {p['tier']}-tier ({round(p['wr']*100)}% WR over {p['games']} pro games)"
             ]
             if pinch_bonus >= 20:
-                why_parts.append(f"exhausts {player_name}'s remaining S/A pool")
+                why_parts.append(f"wipes out {player_name}'s last S/A pick")
             ban_candidates.append(
                 {
                     "id": p["id"],
@@ -191,110 +213,104 @@ def analyze_fearless_draft(
 
     ban_candidates.sort(key=lambda x: x["score"], reverse=True)
 
-    # 2. Next Best Cloud9 Picks for unfilled roles
+    # Next Best Cloud9 Kia Picks from C9's real player pools + comp balance
     pick_candidates: List[Dict[str, Any]] = []
-    c9_has_ap = any("ap" in CHAMP_BY_ID[c]["tags"] for c in c9_picks if c in CHAMP_BY_ID)
-    c9_has_frontline = any("frontline" in CHAMP_BY_ID[c]["tags"] for c in c9_picks if c in CHAMP_BY_ID)
-    need_grubs = profile["macro_metrics"]["voidgrub_rate_14m"] >= 0.65
+    c9_has_ap = any("ap" in champ_map[c].get("tags", []) for c in c9_picks if c in champ_map)
+    c9_has_frontline = any("frontline" in champ_map[c].get("tags", []) for c in c9_picks if c in champ_map)
 
     for role in ROLES:
         if role in c9_filled_roles:
             continue
-        comfort_list = C9_ROSTER_COMFORT.get(role, [])
-        for rank_idx, cid in enumerate(comfort_list):
-            if cid in unavailable:
+        c9_role = c9_pools.get(role, {})
+        c9_player = c9_role.get("player", f"C9 {role}")
+        for rank_idx, p in enumerate(c9_role.get("picks", [])):
+            cid = p["id"]
+            if cid in unavailable or cid not in champ_map:
                 continue
-            champ = CHAMP_BY_ID[cid]
-            score = 60.0 - (rank_idx * 4.5) + (champ["teamfight"] * 2.2) + (champ["early"] * 1.4)
-            reasons: List[str] = []
+            champ = champ_map[cid]
+            score = 55.0 - (rank_idx * 3.2) + (p["wr"] * 28.0) + (min(p["games"], 10) * 1.8)
+            reasons: List[str] = [
+                f"{c9_player} comfort ({round(p['wr']*100)}% WR in {p['games']}G)"
+            ]
 
-            # Synergy with already locked C9 champions
             syn_hits = [
-                CHAMP_BY_ID[ally]["name"]
+                champ_map[ally]["name"]
                 for ally in c9_picks
-                if ally in champ.get("synergy", []) and ally in CHAMP_BY_ID
+                if ally in champ.get("synergy", []) and ally in champ_map
             ]
             if syn_hits:
                 score += 11.0 * len(syn_hits)
-                reasons.append(f"pairs cleanly with {', '.join(syn_hits)}")
+                reasons.append(f"pairs with {', '.join(syn_hits)}")
 
-            # Direct counter against already revealed opponent champions
             ctr_hits = [
-                CHAMP_BY_ID[enemy]["name"]
+                champ_map[enemy]["name"]
                 for enemy in opp_picks
-                if enemy in champ.get("counters", []) and enemy in CHAMP_BY_ID
+                if enemy in champ.get("counters", []) and enemy in champ_map
             ]
             if ctr_hits:
                 score += 13.0 * len(ctr_hits)
                 reasons.append(f"counters {', '.join(ctr_hits)}")
 
-            # Deny opponent's last pinch pick
-            opp_pool_ids = {
-                p["id"]
-                for p in profile["player_pools"].get(role, {}).get("picks", [])
-                if p["tier"] == "S"
+            opp_sa_ids = {
+                op["id"]
+                for op in opp_pools.get(role, {}).get("picks", [])
+                if op["tier"] in ("S", "A")
             }
-            if cid in opp_pool_ids and role not in opp_filled_roles:
-                score += 9.5
-                reasons.append(f"denies {profile['player_pools'][role]['player']}'s S-tier pick")
+            if cid in opp_sa_ids and role not in opp_filled_roles:
+                score += 11.0
+                reasons.append(f"denies {opp_pools[role]['player']}'s comfort pick")
 
-            # Comp balance & macro objective fit
-            if need_grubs and "grub_prio" in champ["tags"]:
-                score += 7.0
-                reasons.append("contests early Voidgrubs")
-            if not c9_has_frontline and "frontline" in champ["tags"] and len(c9_picks) >= 2:
-                score += 8.0
-                reasons.append("adds needed frontline")
-            if not c9_has_ap and "ap" in champ["tags"] and len(c9_picks) >= 2:
-                score += 8.0
-                reasons.append("balances magic damage")
-
-            if not reasons:
-                reasons.append(f"top Cloud9 {role} comfort with strong 5v5 scaling")
+            if need_grubs and ("grub_prio" in champ.get("tags", []) or role in ("TOP", "JGL")):
+                score += 4.0
+            if not c9_has_frontline and "frontline" in champ.get("tags", []) and len(c9_picks) >= 2:
+                score += 9.0
+                reasons.append("adds missing frontline")
+            if not c9_has_ap and "ap" in champ.get("tags", []) and len(c9_picks) >= 2:
+                score += 9.0
+                reasons.append("adds magic damage")
 
             pick_candidates.append(
                 {
                     "id": cid,
                     "name": champ["name"],
                     "role": role,
+                    "player": c9_player,
                     "score": round(score, 1),
-                    "bullet": f"Pick {champ['name']} ({role}) — " + "; ".join(reasons[:2]) + ".",
+                    "bullet": f"Pick {champ['name']} for {c9_player} ({role}) — " + "; ".join(reasons[:2]) + ".",
                 }
             )
 
     pick_candidates.sort(key=lambda x: x["score"], reverse=True)
-
-    # Deduplicate top picks across roles so coach gets varied actionable choices
     top_picks: List[Dict[str, Any]] = []
-    seen_pick_ids: Set[str] = set()
+    seen_roles: Set[str] = set()
     for cand in pick_candidates:
-        if cand["id"] not in seen_pick_ids:
+        if cand["role"] not in seen_roles:
             top_picks.append(cand)
-            seen_pick_ids.add(cand["id"])
+            seen_roles.add(cand["role"])
         if len(top_picks) == 4:
             break
 
-    # Comp readiness check bullets
     comp_notes: List[str] = []
     if len(c9_picks) == 0:
         if c9_side.upper() == "BLUE":
-            comp_notes.append("Blue Side B1 Priority: secure contested S-tier flex or deny opponent's last pinch pick.")
+            comp_notes.append("Blue Side B1: grab contested S-tier flex or deny an active Pinch Alert pick.")
         else:
-            comp_notes.append("Red Side R1–R2 Priority: trade strong bot duo + jungle skirmisher, save R5 counter-pick.")
+            comp_notes.append("Red Side R1–R2: pair strong Jungle + Support engage, save R5 counter-pick.")
     else:
         if not c9_has_frontline:
-            comp_notes.append("Comp Check: no frontline locked yet — prioritize tank/engage in remaining slots.")
+            comp_notes.append("Comp Check: 0 frontline tanks locked — prioritize engage/frontline next.")
         if not c9_has_ap:
-            comp_notes.append("Comp Check: full physical damage so far — add AP threat in Mid/Top/Jungle.")
+            comp_notes.append("Comp Check: heavy physical damage — add magic damage threat.")
         if c9_has_frontline and c9_has_ap:
-            comp_notes.append("Comp Check: damage mix and frontline balanced — focus final pick on lane counter.")
+            comp_notes.append("Comp Check: frontline & magic/physical damage balanced — use last pick for lane counter.")
 
     return {
+        "data_source": "official_stl_2026_zst" if use_stl else "pro_snapshot_fallback",
         "game_number": len(previous_games) + 1,
         "c9_side": c9_side.upper(),
         "fearless_locked_count": len(fearless_locked),
         "fearless_locked": [
-            {"id": cid, "name": CHAMP_BY_ID[cid]["name"], "roles": CHAMP_BY_ID[cid]["roles"]}
+            {"id": cid, "name": champ_map[cid]["name"], "roles": champ_map[cid]["roles"]}
             for cid in sorted(fearless_locked)
         ],
         "unavailable_ids": sorted(unavailable),
@@ -302,6 +318,16 @@ def analyze_fearless_draft(
         "recommended_bans": ban_candidates[:3],
         "recommended_picks": top_picks,
         "comp_notes": comp_notes,
+        "roster_pools": {
+            r: {
+                "opp_player": opp_pools[r]["player"],
+                "opp_remaining_sa": sum(
+                    1 for p in opp_pools[r]["picks"] if p["tier"] in ("S", "A") and p["id"] not in unavailable
+                ),
+                "c9_player": c9_pools[r]["player"],
+            }
+            for r in ROLES
+        },
         "available_champions": [
             {
                 "id": c["id"],
@@ -310,6 +336,6 @@ def analyze_fearless_draft(
                 "locked_fearless": c["id"] in fearless_locked,
                 "unavailable": c["id"] in unavailable,
             }
-            for c in CHAMPIONS
+            for c in all_champs
         ],
     }

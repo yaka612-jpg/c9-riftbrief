@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Zero-dependency HTTP server for RiftBrief (Cloud9 LoL Macro & Fearless Draft)."""
+"""Zero-dependency HTTP server for RiftBrief (Cloud9 Kia LoL Macro & Fearless Draft)."""
 
 import argparse
 import json
@@ -11,10 +11,12 @@ from urllib.parse import parse_qs, urlparse
 from engine.fearless_engine import analyze_fearless_draft, build_macro_scouting_brief
 from engine.grid_client import GridClient
 from engine.pro_dataset import CHAMPIONS, OPPONENT_PROFILES
+from engine.stl_loader import C9_TEAM_ID, StlGridCorpus
 
 ROOT_DIR = Path(__file__).resolve().parent
 STATIC_DIR = ROOT_DIR / "static"
 GRID = GridClient()
+CORPUS = StlGridCorpus()
 
 
 class RiftBriefHandler(BaseHTTPRequestHandler):
@@ -39,34 +41,83 @@ class RiftBriefHandler(BaseHTTPRequestHandler):
         qs = parse_qs(parsed.query)
 
         if path == "/api/status":
+            if CORPUS.available:
+                opponents = CORPUS.list_selectable_opponents()
+                champ_count = len(CORPUS.champions)
+                series_count = len(CORPUS.games_by_series)
+                c9_games = len(CORPUS.games_by_team.get(C9_TEAM_ID, []))
+            else:
+                opponents = [
+                    {
+                        "id": p["id"],
+                        "name": p["name"],
+                        "games_count": p["matches_analyzed"],
+                        "sample_bo5_history": p["sample_bo5_history"],
+                    }
+                    for p in OPPONENT_PROFILES.values()
+                ]
+                champ_count = len(CHAMPIONS)
+                series_count = 2
+                c9_games = 34
+
             self._send_json(
                 {
                     "app": "RiftBrief",
+                    "stl_corpus": {
+                        "available": CORPUS.available,
+                        "series_indexed": series_count,
+                        "c9_kia_games": c9_games,
+                    },
                     "grid": GRID.status(),
-                    "opponents": [
-                        {
-                            "id": p["id"],
-                            "name": p["name"],
-                            "matches_analyzed": p["matches_analyzed"],
-                            "sample_bo5_history": p["sample_bo5_history"],
-                        }
-                        for p in OPPONENT_PROFILES.values()
-                    ],
-                    "champion_count": len(CHAMPIONS),
+                    "opponents": opponents,
+                    "champion_count": champ_count,
                 }
             )
             return
 
         if path == "/api/scouting":
-            opp_id = (qs.get("opponent") or ["tl_lta"])[0]
-            self._send_json(build_macro_scouting_brief(opp_id))
+            opp_id = (qs.get("opponent") or ["47363"])[0]
+            self._send_json(build_macro_scouting_brief(opp_id, corpus=CORPUS))
+            return
+
+        if path == "/api/series_list":
+            opp_id = (qs.get("opponent") or [""])[0]
+            if CORPUS.available:
+                self._send_json({"series": CORPUS.list_notable_series(opp_id or None)})
+            else:
+                prof = OPPONENT_PROFILES.get(opp_id) or OPPONENT_PROFILES["tl_lta"]
+                self._send_json(
+                    {
+                        "series": [
+                            {
+                                "series_id": f"demo_{prof['id']}",
+                                "label": f"Sample Bo5 • Cloud9 vs {prof['name']}",
+                                "games_count": len(prof["sample_bo5_history"]),
+                            }
+                        ]
+                    }
+                )
+            return
+
+        if path == "/api/series_history":
+            sid = (qs.get("series_id") or [""])[0]
+            opp_id = (qs.get("opponent") or [""])[0]
+            if CORPUS.available and sid in CORPUS.games_by_series:
+                self._send_json(
+                    {
+                        "series_id": sid,
+                        "games": CORPUS.get_series_fearless_history(sid, opp_id),
+                    }
+                )
+            else:
+                prof = OPPONENT_PROFILES.get(opp_id) or OPPONENT_PROFILES["tl_lta"]
+                self._send_json({"series_id": sid, "games": prof["sample_bo5_history"]})
             return
 
         if path == "/api/grid/series":
             self._send_json(GRID.fetch_recent_lol_series(limit=5))
             return
 
-        # Serve static UI
         rel = "index.html" if path in ("/", "") else path.lstrip("/")
         target = (STATIC_DIR / rel).resolve()
         if not str(target).startswith(str(STATIC_DIR)) or not target.is_file():
@@ -94,19 +145,14 @@ class RiftBriefHandler(BaseHTTPRequestHandler):
             return
 
         if parsed.path == "/api/draft/analyze":
-            opp_id = str(body.get("opponent_id", "tl_lta"))
-            previous_games = body.get("previous_games") or []
-            current_bans = body.get("current_bans") or []
-            c9_picks = body.get("c9_picks") or []
-            opp_picks = body.get("opp_picks") or []
-            c9_side = str(body.get("c9_side", "BLUE"))
             result = analyze_fearless_draft(
-                opponent_id=opp_id,
-                previous_games=previous_games,
-                current_bans=current_bans,
-                c9_picks=c9_picks,
-                opp_picks=opp_picks,
-                c9_side=c9_side,
+                opponent_id=str(body.get("opponent_id", "47363")),
+                previous_games=body.get("previous_games") or [],
+                current_bans=body.get("current_bans") or [],
+                c9_picks=body.get("c9_picks") or [],
+                opp_picks=body.get("opp_picks") or [],
+                c9_side=str(body.get("c9_side", "BLUE")),
+                corpus=CORPUS,
             )
             self._send_json(result)
             return
@@ -124,7 +170,8 @@ def main() -> None:
     args = parser.parse_args()
 
     httpd = ThreadingHTTPServer((args.host, args.port), RiftBriefHandler)
-    print(f"RiftBrief running on http://{args.host}:{args.port}")
+    mode = f"745-series STL 2026 GRID corpus ({len(CORPUS.champions)} champs)" if CORPUS.available else "built-in snapshot"
+    print(f"RiftBrief running on http://{args.host}:{args.port} [{mode}]")
     httpd.serve_forever()
 
 

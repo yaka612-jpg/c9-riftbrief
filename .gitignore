@@ -2,3 +2,13 @@ __pycache__/
 *.py[cod]
 .env
 .DS_Store
+
+# Sky's The Limit 2026 hackathon data: licensed, must NOT be committed
+stl-hackathon-2026-grid-starter/
+*.zst
+*.jsonl
+*.parquet
+*.sqlite
+*.duckdb
+meta/
+data_cache/
