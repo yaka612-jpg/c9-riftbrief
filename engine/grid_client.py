@@ -7,9 +7,11 @@ the API key strictly server-side.
 
 import json
 import os
+import ssl
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 from typing import Any, Dict, Optional
 
 DEFAULT_CENTRAL_OPEN_URL = "https://api-op.grid.gg/central-data/graphql"
@@ -121,7 +123,9 @@ class GridClient:
             method="POST",
         )
         try:
-            with urllib.request.urlopen(req, timeout=8) as resp:
+            cafile = "/etc/ssl/cert.pem" if Path("/etc/ssl/cert.pem").is_file() else None
+            ssl_ctx = ssl.create_default_context(cafile=cafile) if cafile else ssl.create_default_context()
+            with urllib.request.urlopen(req, timeout=8, context=ssl_ctx) as resp:
                 raw = json.loads(resp.read().decode("utf-8"))
             edges = (
                 raw.get("data", {})

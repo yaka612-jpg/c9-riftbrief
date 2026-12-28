@@ -2,11 +2,19 @@ __pycache__/
 *.py[cod]
 .env
 .DS_Store
+node_modules/
+demo/*.mp4
+
+# Personal JetBrains IDE workspace state (shared project configs remain tracked)
+.idea/workspace.xml
+.idea/tasks.xml
+.idea/shelf/
 
 # Sky's The Limit 2026 hackathon data: licensed, must NOT be committed
 stl-hackathon-2026-grid-starter/
 *.zst
 *.jsonl
+*.csv
 *.parquet
 *.sqlite
 *.duckdb

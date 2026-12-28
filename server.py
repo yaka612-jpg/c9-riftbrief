@@ -55,13 +55,15 @@ class RiftBriefHandler(BaseHTTPRequestHandler):
                     {
                         "id": p["id"],
                         "name": p["name"],
+                        "raw_name": p.get("raw_name", p["name"]),
+                        "region": p.get("region", "Sample Pro Snapshot"),
                         "games_count": p["matches_analyzed"],
                         "sample_bo5_history": p["sample_bo5_history"],
                     }
                     for p in OPPONENT_PROFILES.values()
                 ]
                 champ_count = len(CHAMPIONS)
-                series_count = 2
+                series_count = len(OPPONENT_PROFILES)
                 c9_games = 34
 
             self._send_json(

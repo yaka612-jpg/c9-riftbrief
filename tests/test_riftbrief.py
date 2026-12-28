@@ -1,13 +1,19 @@
 """Automated unit tests for RiftBrief Win-Rate Advisor, Denial Playbook & Bo3/Bo5 Planner."""
 
+import json
+import shutil
+import subprocess
 import unittest
+from pathlib import Path
 
 from engine.fearless_engine import (
     PRO_DRAFT_SEQUENCE,
     analyze_fearless_draft,
     auto_simulate_draft_scope,
+    build_macro_scouting_brief,
     compute_fearless_locked,
 )
+from engine.grid_client import GridClient
 from engine.pro_dataset import OPPONENT_PROFILES
 from engine.stl_loader import C9_TEAM_ID, StlGridCorpus
 
@@ -248,6 +254,67 @@ class RiftBriefBlueprintBTests(unittest.TestCase):
                 p["id"] for m in st1["series_roadmap"] for p in m["picks"]
             ]
             self.assertEqual(len(all_series_c9_picks), len(set(all_series_c9_picks)))
+
+    def test_edge_cases_unknown_opponent_red_side_and_invalid_actions(self):
+        # Unknown opponent ID + RED side + malformed draft_actions entries
+        st = analyze_fearless_draft(
+            opponent_id="nonexistent_team_id",
+            previous_games=[{"game": 1, "c9_picks": ["invalid_slug", "gnar"], "opp_picks": ["ksante"]}],
+            c9_side="RED",
+            draft_actions=[
+                {"side": "BLUE", "action": "BAN", "champ_id": "not_a_real_champ"},
+                {"side": "BLUE", "action": "BAN", "champ_id": "azir"},
+            ],
+            series_format="BO5",
+            fearless_mode="HARD",
+            corpus=None,
+        )
+        self.assertEqual(st["c9_side"], "RED")
+        self.assertEqual(st["opp_side"], "BLUE")
+        self.assertEqual(st["fearless_locked_count"], 2)  # gnar + ksante only
+        self.assertEqual(len(st["blue_bans"]), 1)  # invalid champ ignored cleanly
+        self.assertEqual(len(st["available_champions"]), 155)
+
+        # Verify all fallback opponent profiles & scouting brief fallback
+        for opp_key in ("tl_lta", "fly_lta", "100t_lta"):
+            self.assertIn(opp_key, OPPONENT_PROFILES)
+            brief = build_macro_scouting_brief(opp_key, corpus=None)
+            self.assertEqual(brief["opponent_id"], opp_key)
+            self.assertEqual(len(brief["headline_bullets"]), 4)
+
+    def test_grid_client_offline_fallback_and_key_toggle(self):
+        client = GridClient(api_key="")
+        self.assertFalse(client.has_key)
+        res = client.fetch_recent_lol_series(limit=3)
+        self.assertEqual(res["source"], "pro_snapshot_fallback")
+        self.assertGreaterEqual(len(res["series"]), 1)
+
+        client.set_runtime_key("test_dummy_key", tier="commercial")
+        self.assertTrue(client.has_key)
+        self.assertIn("api.grid.gg", client.central_url)
+        client.set_runtime_key("", tier="open")
+        self.assertFalse(client.has_key)
+
+    def test_standalone_web_demo_js_bo5_fearless_parity(self):
+        node_bin = shutil.which("node") or "/Users/charles/.nvm/versions/node/v22.24.0/bin/node"
+        if not Path(node_bin).is_file():
+            self.skipTest("Node.js not available in test environment")
+
+        js_path = Path(__file__).resolve().parent.parent / "static" / "standalone_demo.js"
+        script = (
+            f"const demo = require({json.dumps(str(js_path))});"
+            "const st = demo.handle('/api/status');"
+            "const sim = demo.handle('/api/draft/auto_simulate', {body: JSON.stringify({opponent_id:'fly_lta', c9_side:'BLUE', scope:'BO5', fearless_mode:'HARD'})});"
+            "const allPicks = sim.matches.flatMap(m => m.history_entry.c9_picks.concat(m.history_entry.opp_picks));"
+            "console.log(JSON.stringify({champs: st.champion_count, opps: st.opponents.length, turns: sim.total_turns_simulated, uniquePicks: new Set(allPicks).size, totalPicks: allPicks.length}));"
+        )
+        proc = subprocess.run([node_bin, "-e", script], capture_output=True, text=True, check=True)
+        out = json.loads(proc.stdout.strip())
+        self.assertEqual(out["champs"], 155)
+        self.assertEqual(out["opps"], 3)
+        self.assertEqual(out["turns"], 100)
+        self.assertEqual(out["totalPicks"], 50)
+        self.assertEqual(out["uniquePicks"], 50)
 
 
 if __name__ == "__main__":

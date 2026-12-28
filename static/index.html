@@ -2026,7 +2026,7 @@
           <ul>
             <li><strong>Hard Fearless (Default):</strong> Any champion picked in an earlier match is locked for <strong>both teams</strong> for the rest of the series (10 locked/match).</li>
             <li><strong>Soft Fearless:</strong> Toggle the top-right switch so each team only locks out <strong>its own</strong> previous picks (5 locked/team/match).</li>
-            <li><strong>Bo3 &amp; Bo5 Formats:</strong> Switch between 3-game and 5-game series in Options or directly inside AI Full Auto.</li>
+            <li><strong>Bo3 &amp; Bo5 Formats:</strong> Switch between 3-game and 5-game series in Options, AI Suggestion, or Bo3 / Bo5 Plan.</li>
           </ul>
         </div>
         <div class="ref-card">
@@ -2049,8 +2049,29 @@
     </div>
   </div>
 
+  <script src="./standalone_demo.js"></script>
   <script>
     const STORAGE_KEY = "c9_riftbrief_pro_v8";
+    let standaloneMode = false;
+
+    async function apiRequest(url, options) {
+      if (!standaloneMode) {
+        try {
+          const res = await fetch(url, options);
+          const ctype = (res.headers && res.headers.get("content-type")) || "";
+          if (res.ok && ctype.includes("application/json")) {
+            return await res.json();
+          }
+        } catch (e) {}
+        if (window.RiftBriefStandalone) {
+          standaloneMode = true;
+        }
+      }
+      if (window.RiftBriefStandalone) {
+        return window.RiftBriefStandalone.handle(url, options);
+      }
+      throw new Error("API unavailable");
+    }
     let appStatus = null;
     let seriesFormat = "BO5";
     let fearlessMode = "HARD";
@@ -2130,6 +2151,14 @@
     }
 
     function updateSubMetaLabel() {
+      if (appStatus && appStatus.standalone_web_demo) {
+        document.getElementById("subMeta").textContent = `WEB DEMO SNAPSHOT • ${seriesFormat}`;
+        return;
+      }
+      if (appStatus && appStatus.stl_corpus && !appStatus.stl_corpus.available) {
+        document.getElementById("subMeta").textContent = `PRO SNAPSHOT • ${seriesFormat}`;
+        return;
+      }
       const seriesCount = (appStatus && appStatus.stl_corpus && appStatus.stl_corpus.series_indexed) || 728;
       document.getElementById("subMeta").textContent =
         `${seriesCount} GRID PRO SERIES • ${seriesFormat}`;
@@ -2376,12 +2405,10 @@
     }
 
     async function loadOpponentSeries(oppId) {
-      const listRes = await fetch(`/api/series_list?opponent=${encodeURIComponent(oppId)}`);
-      const listData = await listRes.json();
+      const listData = await apiRequest(`/api/series_list?opponent=${encodeURIComponent(oppId)}`);
       const topSeries = (listData.series || [])[0];
       if (topSeries) {
-        const histRes = await fetch(`/api/series_history?series_id=${encodeURIComponent(topSeries.series_id)}&opponent=${encodeURIComponent(oppId)}`);
-        const histData = await histRes.json();
+        const histData = await apiRequest(`/api/series_history?series_id=${encodeURIComponent(topSeries.series_id)}&opponent=${encodeURIComponent(oppId)}`);
         baseSeriesHistory = histData.games || [];
       } else {
         baseSeriesHistory = [];
@@ -2403,7 +2430,7 @@
       const oppId = document.getElementById("opponentSelect").value;
       const prevGames = getEffectivePreviousGames();
 
-      const res = await fetch("/api/draft/analyze", {
+      const data = await apiRequest("/api/draft/analyze", {
         method: "POST",
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify({
@@ -2415,7 +2442,6 @@
           fearless_mode: fearlessMode
         })
       });
-      const data = await res.json();
       if (mySeq !== refreshSeq) return;
       latestState = data;
       renderArena(latestState);
@@ -2512,7 +2538,7 @@
       autoFullProgressText = `Computing optimal ${normScope === "CURRENT" ? "Current Match" : normScope} sequence...`;
       if (latestState) renderAdvisorPanel(latestState);
 
-      const res = await fetch("/api/draft/auto_simulate", {
+      const simData = await apiRequest("/api/draft/auto_simulate", {
         method: "POST",
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify({
@@ -2525,7 +2551,6 @@
           fearless_mode: fearlessMode
         })
       });
-      const simData = await res.json();
       autoFullSimResult = simData;
 
       if (!autoFullRunning || autoPlaySpeed === "INSTANT") {
@@ -2576,7 +2601,7 @@
           return;
         }
 
-        const stepRes = await fetch("/api/draft/analyze", {
+        const stepState = await apiRequest("/api/draft/analyze", {
           method: "POST",
           headers: {"Content-Type": "application/json"},
           body: JSON.stringify({
@@ -2588,7 +2613,6 @@
             fearless_mode: fearlessMode
           })
         });
-        const stepState = await stepRes.json();
         if (!autoFullRunning) return;
         latestState = stepState;
         renderMatchTabs();
@@ -3060,8 +3084,7 @@
     }
 
     async function init() {
-      const res = await fetch("/api/status");
-      appStatus = await res.json();
+      appStatus = await apiRequest("/api/status");
 
       const sel = document.getElementById("opponentSelect");
       sel.innerHTML = "";

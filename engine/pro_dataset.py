@@ -113,8 +113,9 @@ CHAMP_BY_ID = {c["id"]: c for c in CHAMPIONS}
 OPPONENT_PROFILES = {
     "tl_lta": {
         "id": "tl_lta",
-        "name": "Team Liquid (LTA Playoffs)",
+        "name": "Team Liquid (Sample Snapshot)",
         "raw_name": "Team Liquid",
+        "region": "Sample Pro Snapshot",
         "matches_analyzed": 18,
         "macro_metrics": {
             "blue_win_rate": 0.67,
@@ -183,7 +184,153 @@ OPPONENT_PROFILES = {
             {"game": 2, "winner": "Team Liquid", "c9_picks": ["jax", "wukong", "viktor", "jinx", "braum"], "opp_picks": ["rumble", "maokai", "taliyah", "kalista", "renataglasc"]},
             {"game": 3, "winner": "Cloud9 Kia", "c9_picks": ["ambessa", "xinzhao", "aurora", "missfortune", "leona"], "opp_picks": ["ornn", "sejuani", "azir", "ezreal", "nautilus"]},
         ],
-    }
+    },
+    "fly_lta": {
+        "id": "fly_lta",
+        "name": "FlyQuest (Sample Snapshot)",
+        "raw_name": "FlyQuest",
+        "region": "Sample Pro Snapshot",
+        "matches_analyzed": 16,
+        "macro_metrics": {
+            "blue_win_rate": 0.64,
+            "red_win_rate": 0.50,
+            "voidgrub_rate_14m": 0.62,
+            "first_drake_rate": 0.58,
+            "atakhan_contest_rate": 0.76,
+            "baron_powerplay_gold": 2690,
+            "bot_roam_before_8m": 0.65,
+            "game4_5_win_rate": 0.45,
+        },
+        "player_pools": {
+            "TOP": {
+                "player": "Bwipo",
+                "picks": [
+                    {"id": "renekton", "games": 6, "wr": 0.67, "tier": "S"},
+                    {"id": "ambessa", "games": 5, "wr": 0.60, "tier": "S"},
+                    {"id": "ornn", "games": 4, "wr": 0.75, "tier": "A"},
+                    {"id": "rumble", "games": 2, "wr": 0.50, "tier": "B"},
+                ],
+                "drop_off_wr": 0.39,
+            },
+            "JGL": {
+                "player": "Inspired",
+                "picks": [
+                    {"id": "sejuani", "games": 6, "wr": 0.72, "tier": "S"},
+                    {"id": "wukong", "games": 5, "wr": 0.60, "tier": "S"},
+                    {"id": "vi", "games": 4, "wr": 0.50, "tier": "A"},
+                    {"id": "nidalee", "games": 2, "wr": 0.50, "tier": "B"},
+                ],
+                "drop_off_wr": 0.37,
+            },
+            "MID": {
+                "player": "Quad",
+                "picks": [
+                    {"id": "orianna", "games": 7, "wr": 0.71, "tier": "S"},
+                    {"id": "viktor", "games": 5, "wr": 0.60, "tier": "S"},
+                    {"id": "azir", "games": 3, "wr": 0.67, "tier": "A"},
+                    {"id": "ahri", "games": 2, "wr": 0.50, "tier": "B"},
+                ],
+                "drop_off_wr": 0.38,
+            },
+            "BOT": {
+                "player": "Massu",
+                "picks": [
+                    {"id": "varus", "games": 6, "wr": 0.67, "tier": "S"},
+                    {"id": "xayah", "games": 5, "wr": 0.80, "tier": "S"},
+                    {"id": "kaisa", "games": 4, "wr": 0.50, "tier": "A"},
+                    {"id": "jinx", "games": 2, "wr": 0.50, "tier": "B"},
+                ],
+                "drop_off_wr": 0.41,
+            },
+            "SUP": {
+                "player": "Busio",
+                "picks": [
+                    {"id": "rakan", "games": 6, "wr": 0.75, "tier": "S"},
+                    {"id": "rell", "games": 5, "wr": 0.60, "tier": "A"},
+                    {"id": "braum", "games": 3, "wr": 0.67, "tier": "A"},
+                    {"id": "poppy", "games": 2, "wr": 0.50, "tier": "B"},
+                ],
+                "drop_off_wr": 0.39,
+            },
+        },
+        "sample_bo5_history": [
+            {"game": 1, "winner": "Cloud9 Kia", "c9_picks": ["rumble", "vi", "ahri", "kalista", "renataglasc"], "opp_picks": ["ornn", "sejuani", "viktor", "varus", "braum"]},
+            {"game": 2, "winner": "FlyQuest", "c9_picks": ["gnar", "skarner", "taliyah", "ezreal", "leona"], "opp_picks": ["renekton", "wukong", "orianna", "xayah", "rakan"]},
+        ],
+    },
+    "100t_lta": {
+        "id": "100t_lta",
+        "name": "100 Thieves (Sample Snapshot)",
+        "raw_name": "100 Thieves",
+        "region": "Sample Pro Snapshot",
+        "matches_analyzed": 15,
+        "macro_metrics": {
+            "blue_win_rate": 0.60,
+            "red_win_rate": 0.46,
+            "voidgrub_rate_14m": 0.71,
+            "first_drake_rate": 0.44,
+            "atakhan_contest_rate": 0.79,
+            "baron_powerplay_gold": 2510,
+            "bot_roam_before_8m": 0.69,
+            "game4_5_win_rate": 0.36,
+        },
+        "player_pools": {
+            "TOP": {
+                "player": "Sniper",
+                "picks": [
+                    {"id": "jax", "games": 6, "wr": 0.67, "tier": "S"},
+                    {"id": "ambessa", "games": 5, "wr": 0.80, "tier": "S"},
+                    {"id": "ksante", "games": 4, "wr": 0.50, "tier": "A"},
+                    {"id": "gnar", "games": 2, "wr": 0.50, "tier": "B"},
+                ],
+                "drop_off_wr": 0.35,
+            },
+            "JGL": {
+                "player": "River",
+                "picks": [
+                    {"id": "wukong", "games": 6, "wr": 0.67, "tier": "S"},
+                    {"id": "xinzhao", "games": 5, "wr": 0.60, "tier": "A"},
+                    {"id": "vi", "games": 4, "wr": 0.75, "tier": "S"},
+                    {"id": "maokai", "games": 2, "wr": 0.50, "tier": "B"},
+                ],
+                "drop_off_wr": 0.36,
+            },
+            "MID": {
+                "player": "Quid",
+                "picks": [
+                    {"id": "aurora", "games": 6, "wr": 0.75, "tier": "S"},
+                    {"id": "yone", "games": 5, "wr": 0.60, "tier": "S"},
+                    {"id": "ahri", "games": 4, "wr": 0.50, "tier": "A"},
+                    {"id": "taliyah", "games": 2, "wr": 0.50, "tier": "B"},
+                ],
+                "drop_off_wr": 0.37,
+            },
+            "BOT": {
+                "player": "FBI",
+                "picks": [
+                    {"id": "kaisa", "games": 6, "wr": 0.67, "tier": "S"},
+                    {"id": "missfortune", "games": 5, "wr": 0.60, "tier": "A"},
+                    {"id": "kalista", "games": 4, "wr": 0.50, "tier": "A"},
+                    {"id": "varus", "games": 2, "wr": 0.50, "tier": "B"},
+                ],
+                "drop_off_wr": 0.40,
+            },
+            "SUP": {
+                "player": "Eyla",
+                "picks": [
+                    {"id": "nautilus", "games": 6, "wr": 0.67, "tier": "S"},
+                    {"id": "leona", "games": 5, "wr": 0.60, "tier": "A"},
+                    {"id": "rell", "games": 4, "wr": 0.50, "tier": "A"},
+                    {"id": "braum", "games": 2, "wr": 0.50, "tier": "B"},
+                ],
+                "drop_off_wr": 0.36,
+            },
+        },
+        "sample_bo5_history": [
+            {"game": 1, "winner": "Cloud9 Kia", "c9_picks": ["ksante", "skarner", "orianna", "xayah", "rakan"], "opp_picks": ["jax", "wukong", "aurora", "kaisa", "nautilus"]},
+            {"game": 2, "winner": "100 Thieves", "c9_picks": ["rumble", "sejuani", "taliyah", "varus", "braum"], "opp_picks": ["ambessa", "vi", "yone", "missfortune", "leona"]},
+        ],
+    },
 }
 
 C9_ROSTER_COMFORT = {
