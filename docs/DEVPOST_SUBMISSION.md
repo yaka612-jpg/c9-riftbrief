@@ -5,13 +5,13 @@ Ready-to-paste plain-English copy for **Cloud9 x JetBrains: Sky's The Limit Hack
 ## Quick Links & Metadata
 
 - **Project Name**: `Cloud9 RiftBrief`
-- **Elevator Pitch (Tagline)**: `Tablet-ready Bo3 & Bo5 Fearless Draft Organizer in Cloud9 Sky Blue & White — 1 decisive Best Move card, live AI Suggestion synced with series plans, and 728 official GRID pro series.`
+- **Elevator Pitch (Tagline)**: `Tablet-ready Bo3 & Bo5 Fearless Draft Organizer with Cloud9 Sky Blue (#00AEEF) and Pure White (#FFFFFF) accents on a dark tactical stage HUD — 1 decisive Best Move card, live AI Suggestion synced with series plans, and 728 official GRID pro series.`
 - **Category**: `Category 2: League of Legends — Blueprint B: Modular Draft Organizer (Fearless Draft)`
 - **Bonus Prize**: `Best AI-Powered Workflow Story ($1,000)`
 - **AI Workflow Story URL (`AI_SHOWCASE.md`)**: `https://github.com/yaka612-jpg/c9-riftbrief/blob/main/AI_SHOWCASE.md`
 - **Public GitHub Repository**: `https://github.com/yaka612-jpg/c9-riftbrief`
 - **Live Judge Web Demo (Zero Setup, Zero GRID Data Redistributed)**: `https://yaka612-jpg.github.io/c9-riftbrief/`
-- **Local Demo Video File (`1m 44s`, `1920x1080` MP4)**: `/Users/charles/.gemini/antigravity/scratch/c9-riftbrief/demo/Cloud9_RiftBrief_Demo.mp4`
+- **Local Demo Video File (`1m 47s`, `1920x1080` MP4)**: `demo/Cloud9_RiftBrief_Demo.mp4`
 - **Built With**: `python`, `jetbrains-ide`, `junie`, `jetbrains-air`, `grid-esports-data`, `html5`, `javascript`, `github-pages`
 
 ---
@@ -48,7 +48,7 @@ Try It Out:
 
 - In Fearless Draft series, previously played champions stay locked for the rest of the Bo3 or Bo5.
 - By Game 4 or Game 5, 30 to 40 champions are off the board and paper notes break down under a 30-second stage clock.
-- We built **Cloud9 RiftBrief** to give Cloud9 Kia coaches a fast, zero-clutter tablet clipboard in Cloud9 Sky Blue and Pure White.
+- We built **Cloud9 RiftBrief** to give Cloud9 Kia coaches a fast, zero-clutter tablet clipboard with Cloud9 Sky Blue (`#00AEEF`) and Pure White (`#FFFFFF`) accents on a dark tactical stage HUD.
 
 ## What It Does
 
@@ -56,14 +56,14 @@ Try It Out:
 - **Streams 728 Official GRID Pro Series**: Indexes 142 Cloud9 Kia games and 43 pro opponents across LCS, LTA, LCK, and LEC directly in memory from `STL_DATA_DIR`.
 - **Single-Card Best Move**: Recommends 1 clear top pick or ban for the active turn, paired with automatic Opponent AI replies and clean 1-tap `Undo`.
 - **Live AI Suggestion + Bo3/Bo5 Plan Sync**: Updates Cloud9's recommended 5 picks and 5 bans after every turn and syncs live with a non-overlapping 3-game or 5-game series plan.
-- **Win-Rate & Deny Playbook**: Flags 1-ban opponent comfort pinches (`POOL PINCH: 1 LEFT`) and `STEAL` picks that deny opponents without spending a ban.
+- **Win-Rate & Deny Playbook + Macro Scouting**: Flags 1-ban opponent comfort pinches (`POOL PINCH: 1 LEFT`), `STEAL` picks that deny opponents without spending a ban, and real river/objective tendencies from `/api/scouting`.
 
 ## How We Built It
 
-- **Backend (`server.py` & `engine/`)**: Built a zero-dependency Python 3.14 HTTP server that streams `.jsonl.zst` GRID feeds directly via `compression.zstd` with zero derived files written to disk.
+- **Backend (`server.py` & `engine/`)**: Built a zero-dependency Python 3.14 HTTP server that streams `.jsonl.zst` GRID feeds directly via `compression.zstd` (with `pip install zstandard` fallback on Python `<= 3.13`) and writes zero derived files to disk.
 - **Stage Tablet UI (`static/index.html`)**: Designed an asymmetric Blue-vs-Red tactical arena with `Hide Locked` ON by default, role filters, instant search, and a touch-safe `Lock In` confirm bar.
 - **License-Safe Live Web Demo (`static/standalone_demo.js`)**: Added an open-source standalone browser fallback so judges can test instantly on GitHub Pages with zero proprietary GRID data redistributed.
-- **JetBrains Tooling (`.idea/`, `.junie/guidelines.md`, `.air/cloud/startup.sh`)**: Used JetBrains IDE run/test configurations, Junie project rules, JetBrains Air startup checks, and 14 automated unit tests to keep every iteration fast and verified.
+- **JetBrains Tooling (`.idea/`, `.junie/guidelines.md`, `.air/cloud/startup.sh`)**: Used JetBrains IDE run/test configurations, Junie project rules, JetBrains Air startup checks, and 19 automated unit tests to keep every iteration fast and verified.
 
 ## Challenges We Ran Into
 
@@ -74,7 +74,7 @@ Try It Out:
 ## Accomplishments That We're Proud Of
 
 - Zero-clutter stage UX where every recommendation reads like a real assistant coach speaking in one short sentence.
-- Full 100-turn Hard Fearless Bo5 simulation verified across 50 unique champions with 14/14 passing unit tests.
+- Full 100-turn Hard Fearless Bo5 simulation verified across 50 unique champions with 19/19 passing unit tests.
 - Instant 1-click browser demo on GitHub Pages plus zero-dependency local execution on the full 728-series GRID dataset.
 
 ## What We Learned

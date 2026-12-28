@@ -92,22 +92,68 @@ _RAW_CHAMPIONS = [
 
 _CURATED_MAP = {c["id"]: c for c in _RAW_CHAMPIONS}
 
+_PRO_META_TIER1_SLUGS = {
+    "jayce", "gwen", "camille", "gragas", "sion", "kennen", "shen", "aatrox",
+    "jarvaniv", "viego", "leesin", "lillia", "zyra", "ivern", "pantheon", "nocturne", "elise", "zac",
+    "sylas", "syndra", "hwei", "leblanc", "ryze", "corki", "galio", "tristana", "cassiopeia", "smolder", "akali",
+    "ziggs", "ashe", "jhin", "caitlyn", "lucian", "zeri", "sivir", "senna", "aphelios",
+    "alistar", "thresh", "tahmkench", "bard", "karma", "nami", "lulu", "neeko", "milio",
+}
+
+_AP_CLASS_SLUGS = {
+    "ahri", "akali", "anivia", "annie", "aurelionsol", "aurora", "azir", "brand",
+    "cassiopeia", "diana", "ekko", "elise", "fiddlesticks", "galio", "gragas", "gwen",
+    "hwei", "karma", "karthus", "kassadin", "kennen", "leblanc", "lillia", "lissandra",
+    "lux", "malzahar", "maokai", "mel", "mordekaiser", "morgana", "neeko", "nidalee",
+    "orianna", "rumble", "ryze", "seraphine", "shyvana", "singed", "swain", "sylas",
+    "syndra", "taliyah", "veigar", "vex", "viktor", "vladimir", "xerath", "ziggs",
+    "zoe", "zyra",
+}
+
+_FRONTLINE_CLASS_SLUGS = {
+    "alistar", "amumu", "blitzcrank", "braum", "chogath", "drmundo", "galio", "gnar",
+    "gragas", "jarvaniv", "ksante", "leona", "malphite", "maokai", "nautilus", "ornn",
+    "poppy", "rakan", "rammus", "rell", "renekton", "sejuani", "sett", "shen",
+    "sion", "skarner", "tahmkench", "taric", "thresh", "trundle", "udyr", "volibear",
+    "wukong", "xinzhao", "zac",
+}
+
+
+def synthetic_pro_prior_wr(slug: str, is_curated: bool = False) -> float:
+    """Deterministic public-domain pro-meta prior win rate (0.482..0.548, zero GRID data)."""
+    h = 2166136261
+    for ch in slug:
+        h = ((h ^ ord(ch)) * 16777619) & 0xFFFFFFFF
+    if is_curated:
+        return round(0.518 + (h % 31) / 1000.0, 3)
+    if slug in _PRO_META_TIER1_SLUGS:
+        return round(0.512 + (h % 34) / 1000.0, 3)
+    return round(0.482 + (h % 27) / 1000.0, 3)
+
+
 CHAMPIONS = []
 for _slug, _dd_name in sorted(SLUG_TO_DDRAGON_ID.items()):
-    if _slug in _CURATED_MAP:
-        _base = _CURATED_MAP[_slug]
+    _is_curated = _slug in _CURATED_MAP
+    if _is_curated:
+        _base = dict(_CURATED_MAP[_slug])
     else:
+        _default_tags = []
+        if _slug in _AP_CLASS_SLUGS:
+            _default_tags.append("ap")
+        if _slug in _FRONTLINE_CLASS_SLUGS:
+            _default_tags.append("frontline")
         _base = {
             "id": _slug,
             "name": champ_display_name(_slug),
             "roles": _EXTRA_ROLE_DEFAULTS.get(_slug, ["MID"]),
-            "tags": [],
+            "tags": _default_tags,
             "counters": [],
             "synergy": [],
         }
     CHAMPIONS.append(
         {
             **_base,
+            "global_wr": synthetic_pro_prior_wr(_slug, _is_curated),
             "icon": champ_icon_url(_slug),
             "splash": champ_splash_url(_slug),
         }
@@ -185,9 +231,9 @@ OPPONENT_PROFILES = {
             },
         },
         "sample_bo5_history": [
-            {"game": 1, "winner": "Cloud9 Kia", "c9_picks": ["gnar", "vi", "ahri", "xayah", "rakan"], "opp_picks": ["ksante", "skarner", "orianna", "varus", "rell"]},
-            {"game": 2, "winner": "Team Liquid", "c9_picks": ["jax", "wukong", "viktor", "jinx", "braum"], "opp_picks": ["rumble", "maokai", "taliyah", "kalista", "renataglasc"]},
-            {"game": 3, "winner": "Cloud9 Kia", "c9_picks": ["ambessa", "xinzhao", "aurora", "missfortune", "leona"], "opp_picks": ["ornn", "sejuani", "azir", "ezreal", "nautilus"]},
+            {"game": 1, "winner": "Cloud9 Kia", "c9_picks": ["gnar", "vi", "ahri", "xayah", "rakan"], "opp_picks": ["ksante", "skarner", "orianna", "varus", "rell"], "c9_bans": ["kalista", "rumble", "taliyah", "maokai", "renataglasc"]},
+            {"game": 2, "winner": "Team Liquid", "c9_picks": ["jax", "wukong", "viktor", "jinx", "braum"], "opp_picks": ["rumble", "maokai", "taliyah", "kalista", "renataglasc"], "c9_bans": ["sejuani", "renekton", "azir", "kaisa", "nautilus"]},
+            {"game": 3, "winner": "Cloud9 Kia", "c9_picks": ["ambessa", "xinzhao", "aurora", "missfortune", "leona"], "opp_picks": ["ornn", "sejuani", "azir", "ezreal", "nautilus"], "c9_bans": ["renekton", "kaisa", "yone", "poppy", "nidalee"]},
         ],
     },
     "fly_lta": {
@@ -259,8 +305,8 @@ OPPONENT_PROFILES = {
             },
         },
         "sample_bo5_history": [
-            {"game": 1, "winner": "Cloud9 Kia", "c9_picks": ["rumble", "vi", "ahri", "kalista", "renataglasc"], "opp_picks": ["ornn", "sejuani", "viktor", "varus", "braum"]},
-            {"game": 2, "winner": "FlyQuest", "c9_picks": ["gnar", "skarner", "taliyah", "ezreal", "leona"], "opp_picks": ["renekton", "wukong", "orianna", "xayah", "rakan"]},
+            {"game": 1, "winner": "Cloud9 Kia", "c9_picks": ["rumble", "vi", "ahri", "kalista", "renataglasc"], "opp_picks": ["ornn", "sejuani", "viktor", "varus", "braum"], "c9_bans": ["orianna", "renekton", "rakan", "xayah", "wukong"]},
+            {"game": 2, "winner": "FlyQuest", "c9_picks": ["gnar", "skarner", "taliyah", "ezreal", "leona"], "opp_picks": ["renekton", "wukong", "orianna", "xayah", "rakan"], "c9_bans": ["ambessa", "azir", "kaisa", "rell", "nidalee"]},
         ],
     },
     "100t_lta": {
@@ -332,8 +378,8 @@ OPPONENT_PROFILES = {
             },
         },
         "sample_bo5_history": [
-            {"game": 1, "winner": "Cloud9 Kia", "c9_picks": ["ksante", "skarner", "orianna", "xayah", "rakan"], "opp_picks": ["jax", "wukong", "aurora", "kaisa", "nautilus"]},
-            {"game": 2, "winner": "100 Thieves", "c9_picks": ["rumble", "sejuani", "taliyah", "varus", "braum"], "opp_picks": ["ambessa", "vi", "yone", "missfortune", "leona"]},
+            {"game": 1, "winner": "Cloud9 Kia", "c9_picks": ["ksante", "skarner", "orianna", "xayah", "rakan"], "opp_picks": ["jax", "wukong", "aurora", "kaisa", "nautilus"], "c9_bans": ["ambessa", "vi", "yone", "missfortune", "leona"]},
+            {"game": 2, "winner": "100 Thieves", "c9_picks": ["rumble", "sejuani", "taliyah", "varus", "braum"], "opp_picks": ["ambessa", "vi", "yone", "missfortune", "leona"], "c9_bans": ["xinzhao", "kalista", "rell", "ahri", "gnar"]},
         ],
     },
 }

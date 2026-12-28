@@ -1,6 +1,6 @@
 # Cloud9 RiftBrief — Fearless Draft Organizer
 
-Tablet-ready **Bo3 & Bo5 Fearless Draft Organizer** in Cloud9 Sky Blue (`#00AEEF`) and Pure White (`#FFFFFF`) for **Cloud9 Kia** League of Legends coaches.
+Tablet-ready **Bo3 & Bo5 Fearless Draft Organizer** styled with **Cloud9 Sky Blue (`#00AEEF`) and Pure White (`#FFFFFF`) accents on a dark tactical stage HUD** for **Cloud9 Kia** League of Legends coaches.
 
 Built for **Cloud9 x JetBrains: Sky's The Limit Hackathon** (Category 2: League of Legends — Blueprint B: Modular Draft Organizer supporting Fearless Draft rules).
 
@@ -21,7 +21,7 @@ Built for **Cloud9 x JetBrains: Sky's The Limit Hackathon** (Category 2: League 
 
 - **Best Move**: 1 decisive pick or ban card for the current turn, paired with automatic Opponent AI replies and 1-tap `Undo`.
 - **AI Suggestion**: Live 5-role lineup and 5-ban plan for the active match, synced directly with the Bo3 / Bo5 Plan.
-- **Win-Rate & Deny**: Highest-win-rate opponent threats, Cloud9 comfort picks, and 3 plain-English denial plays.
+- **Win-Rate & Deny**: Highest-win-rate opponent threats, Cloud9 comfort picks, 3 plain-English denial plays, and live opponent macro scouting from `/api/scouting`.
 - **Bo3 / Bo5 Plan**: Non-overlapping 3-game and 5-game series roadmaps that carry Fearless locks forward automatically.
 - **Champion Pool & Guide**: 155 HD champion portraits with `Hide Locked` ON by default, role tabs, instant search, touch-safe `Lock In` preview bar, and a built-in Fearless rules guide.
 
@@ -38,12 +38,18 @@ Built for **Cloud9 x JetBrains: Sky's The Limit Hackathon** (Category 2: League 
   cd ../stl-hackathon-2026-grid-starter && git sparse-checkout set meta lol
   ```
 
-- **2. Run the automated unit test suite**:
+- **2. Python runtime (`3.14+` zero-dependency, or `<= 3.13` with `zstandard`)**:
+  Python `3.14+` streams `.jsonl.zst` feeds with zero external packages via built-in `compression.zstd`. On Python `<= 3.13`, install `zstandard` first:
+  ```bash
+  pip install zstandard
+  ```
+
+- **3. Run the automated unit test suite (`19/19` tests)**:
   ```bash
   python3 -m unittest discover -s tests -v
   ```
 
-- **3. Start the zero-dependency Python 3.14 server**:
+- **4. Start the local server**:
   ```bash
   python3 server.py --port 8788
   ```

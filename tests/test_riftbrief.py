@@ -1,15 +1,21 @@
 """Automated unit tests for RiftBrief Win-Rate Advisor, Denial Playbook & Bo3/Bo5 Planner."""
 
+import io
 import json
 import shutil
 import subprocess
+import tempfile
 import threading
 import unittest
 import urllib.error
 import urllib.request
+from contextlib import redirect_stderr
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from typing import Optional
+from unittest.mock import patch
 
+import engine.stl_loader as stl_loader_mod
 from engine.fearless_engine import (
     PRO_DRAFT_SEQUENCE,
     analyze_fearless_draft,
@@ -21,6 +27,21 @@ from engine.grid_client import GridClient
 from engine.pro_dataset import CHAMP_BY_ID, OPPONENT_PROFILES
 from engine.stl_loader import C9_TEAM_ID, StlGridCorpus
 from server import RiftBriefHandler
+
+
+def _find_node_binary() -> Optional[str]:
+    found = shutil.which("node")
+    if found and Path(found).is_file():
+        return found
+    nvm_root = Path.home() / ".nvm" / "versions" / "node"
+    if nvm_root.is_dir():
+        candidates = sorted(nvm_root.glob("*/bin/node"))
+        if candidates:
+            return str(candidates[-1])
+    for candidate in ("/opt/homebrew/bin/node", "/usr/local/bin/node"):
+        if Path(candidate).is_file():
+            return candidate
+    return None
 
 
 class RiftBriefBlueprintBTests(unittest.TestCase):
@@ -301,8 +322,8 @@ class RiftBriefBlueprintBTests(unittest.TestCase):
         self.assertFalse(client.has_key)
 
     def test_standalone_web_demo_js_bo5_fearless_parity(self):
-        node_bin = shutil.which("node") or "/Users/charles/.nvm/versions/node/v22.24.0/bin/node"
-        if not Path(node_bin).is_file():
+        node_bin = _find_node_binary()
+        if not node_bin:
             self.skipTest("Node.js not available in test environment")
 
         js_path = Path(__file__).resolve().parent.parent / "static" / "standalone_demo.js"
@@ -370,8 +391,8 @@ class RiftBriefBlueprintBTests(unittest.TestCase):
                     }
                 )
 
-        node_bin = shutil.which("node") or "/Users/charles/.nvm/versions/node/v22.24.0/bin/node"
-        if Path(node_bin).is_file():
+        node_bin = _find_node_binary()
+        if node_bin:
             js_path = Path(__file__).resolve().parent.parent / "static" / "standalone_demo.js"
             script = (
                 f"const demo = require({json.dumps(str(js_path))});"
@@ -481,9 +502,333 @@ class RiftBriefBlueprintBTests(unittest.TestCase):
                 urllib.request.urlopen(f"http://127.0.0.1:{port}/../server.py", timeout=3)
             self.assertEqual(ctx404.exception.code, 404)
             ctx404.exception.close()
+
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/favicon.ico", timeout=3) as fav_resp:
+                self.assertEqual(fav_resp.status, 200)
+                self.assertIn("image/svg+xml", fav_resp.headers.get("Content-Type", ""))
         finally:
             httpd.shutdown()
             httpd.server_close()
+
+    def test_unplayed_later_game_tabs_sync_g1_to_g5_and_null_history_safety(self):
+        # Nullish / malformed entries in previous_games must never crash Python or standalone JS
+        malformed_prev = [
+            None,
+            "bad_item",
+            {"game": 1, "c9_picks": None, "opp_picks": ["ksante", None, "skarner"]},
+        ]
+        st_null = analyze_fearless_draft(
+            opponent_id="tl_lta",
+            previous_games=malformed_prev,  # type: ignore[arg-type]
+            game_number=3,
+            c9_side="BLUE",
+            draft_actions=[],
+            series_format="BO5",
+            fearless_mode="HARD",
+            corpus=None,
+        )
+        self.assertEqual(st_null["game_number"], 3)
+        self.assertTrue(all(isinstance(g, dict) for g in st_null["effective_previous_games"]))
+
+        # Verify 1-for-1 AI Suggestion <-> Bo3/Bo5 Plan sync on EVERY game tab G1..G5 across all snapshot profiles
+        for opp_key in ("tl_lta", "fly_lta", "100t_lta"):
+            short_hist = OPPONENT_PROFILES[opp_key]["sample_bo5_history"]
+            for g_num in range(1, 6):
+                st = analyze_fearless_draft(
+                    opponent_id=opp_key,
+                    previous_games=short_hist,
+                    game_number=g_num,
+                    c9_side="BLUE",
+                    draft_actions=[],
+                    series_format="BO5",
+                    fearless_mode="HARD",
+                    corpus=None,
+                )
+                self.assertEqual(st["game_number"], g_num)
+                self.assertEqual(st["c9_locked_count"], (g_num - 1) * 10)
+                self.assertEqual(len(st["effective_previous_games"]), g_num - 1)
+                sug_picks = [p["id"] for p in st["live_whole_line"]["lineup"]]
+                sug_bans = [b["id"] for b in st["live_whole_line"]["bans"]]
+                card = st["series_roadmap"][g_num - 1]
+                self.assertEqual(card["status"], "CURRENT")
+                self.assertEqual([p["id"] for p in card["picks"]], sug_picks)
+                self.assertEqual([b["id"] for b in card["bans"]], sug_bans)
+
+        # Also verify 0-series GRID opponents (e.g. Karmine Corp Blue 48007, Los Ratones 54398) on G1..G5
+        corpus = StlGridCorpus()
+        if corpus.available:
+            for zero_opp in ("48007", "54398", "47363"):
+                if zero_opp not in corpus.teams:
+                    continue
+                for g_num in range(1, 6):
+                    st_g = analyze_fearless_draft(
+                        opponent_id=zero_opp,
+                        previous_games=[],
+                        game_number=g_num,
+                        c9_side="BLUE",
+                        draft_actions=[],
+                        series_format="BO5",
+                        fearless_mode="HARD",
+                        corpus=corpus,
+                    )
+                    self.assertEqual(st_g["game_number"], g_num)
+                    self.assertEqual(st_g["c9_locked_count"], (g_num - 1) * 10)
+                    self.assertEqual(
+                        [p["id"] for p in st_g["live_whole_line"]["lineup"]],
+                        [p["id"] for p in st_g["series_roadmap"][g_num - 1]["picks"]],
+                    )
+
+        node_bin = _find_node_binary()
+        if node_bin:
+            js_path = Path(__file__).resolve().parent.parent / "static" / "standalone_demo.js"
+            script = (
+                f"const demo = require({json.dumps(str(js_path))});"
+                "for (const opp of ['tl_lta', 'fly_lta', '100t_lta']) {"
+                "  const hist = demo.handle('/api/series_history?opponent=' + opp).games;"
+                "  for (let gn = 1; gn <= 5; gn++) {"
+                "    const st = demo.handle('/api/draft/analyze', {body: JSON.stringify({opponent_id: opp, previous_games: [null, ...hist], game_number: gn, series_format: 'BO5', fearless_mode: 'HARD'})});"
+                "    if (st.game_number !== gn) throw new Error('bad game_number ' + st.game_number);"
+                "    if (st.c9_locked_count !== (gn - 1) * 10) throw new Error('bad locks ' + st.c9_locked_count);"
+                "    const sp = st.live_whole_line.lineup.map(x => x.id).join(',');"
+                "    const rp = st.series_roadmap[gn - 1].picks.map(x => x.id).join(',');"
+                "    if (sp !== rp) throw new Error('desync on ' + opp + ' G' + gn + ': ' + sp + ' vs ' + rp);"
+                "  }"
+                "}"
+                "console.log('OK');"
+            )
+            proc = subprocess.run([node_bin, "-e", script], capture_output=True, text=True, check=True)
+            self.assertEqual(proc.stdout.strip(), "OK")
+
+    def test_fearless_lock_enforcement_on_soft_to_hard_switch_and_illegal_picks(self):
+        g1_hist = [OPPONENT_PROFILES["tl_lta"]["sample_bo5_history"][0]]
+        # In G1: C9 picked gnar/vi/ahri/xayah/rakan; Opponent picked ksante/skarner/orianna/varus/rell.
+        # In G2 SOFT mode, C9 is allowed to pick Opponent's G1 pick 'ksante', followed by RED picks and C9 B2 pick.
+        soft_actions = [
+            {"side": "BLUE", "action": "BAN", "champ_id": "kalista"},
+            {"side": "RED", "action": "BAN", "champ_id": "rumble"},
+            {"side": "BLUE", "action": "BAN", "champ_id": "taliyah"},
+            {"side": "RED", "action": "BAN", "champ_id": "jax"},
+            {"side": "BLUE", "action": "BAN", "champ_id": "maokai"},
+            {"side": "RED", "action": "BAN", "champ_id": "wukong"},
+            {"side": "BLUE", "action": "PICK", "champ_id": "ksante"},
+            {"side": "RED", "action": "PICK", "champ_id": "sejuani"},
+            {"side": "RED", "action": "PICK", "champ_id": "azir"},
+            {"side": "BLUE", "action": "PICK", "champ_id": "aurora"},
+        ]
+        st_soft = analyze_fearless_draft(
+            opponent_id="tl_lta",
+            previous_games=g1_hist,
+            c9_side="BLUE",
+            draft_actions=soft_actions,
+            fearless_mode="SOFT",
+            corpus=None,
+        )
+        self.assertEqual(len(st_soft["valid_draft_actions"]), 10)
+        self.assertIn("ksante", [s["champ_id"] for s in st_soft["c9_slots"]])
+
+        # Toggling SOFT -> HARD must reject 'ksante' at B1 AND prevent downstream R1/R2/B2 from shifting onto B1
+        st_hard = analyze_fearless_draft(
+            opponent_id="tl_lta",
+            previous_games=g1_hist,
+            c9_side="BLUE",
+            draft_actions=soft_actions,
+            fearless_mode="HARD",
+            corpus=None,
+        )
+        self.assertEqual(len(st_hard["valid_draft_actions"]), 6)
+        self.assertEqual(st_hard["turn"]["index"], 6)
+        self.assertEqual(st_hard["turn"]["side"], "BLUE")
+        self.assertEqual(st_hard["turn"]["action"], "PICK")
+        self.assertNotIn("ksante", [s["champ_id"] for s in st_hard["c9_slots"]])
+
+        node_bin = _find_node_binary()
+        if node_bin:
+            js_path = Path(__file__).resolve().parent.parent / "static" / "standalone_demo.js"
+            script = (
+                f"const demo = require({json.dumps(str(js_path))});"
+                f"const payload = {{opponent_id:'tl_lta', previous_games:{json.dumps(g1_hist)}, c9_side:'BLUE', draft_actions:{json.dumps(soft_actions)}, fearless_mode:'HARD'}};"
+                "const st = demo.handle('/api/draft/analyze', {body: JSON.stringify(payload)});"
+                "console.log(JSON.stringify({validLen: st.valid_draft_actions.length, turnIdx: st.turn.index, picked: st.c9_slots.map(s => s.champ_id).filter(Boolean)}));"
+            )
+            proc = subprocess.run([node_bin, "-e", script], capture_output=True, text=True, check=True)
+            out = json.loads(proc.stdout.strip())
+            self.assertEqual(out["validLen"], 6)
+            self.assertEqual(out["turnIdx"], 6)
+            self.assertEqual(out["picked"], [])
+
+    def test_locked_ban_preserves_threat_wr_varied_priors_and_copy_accuracy(self):
+        # 1. Varied pro-meta priors & non-alphabetical Game-5 lineups
+        for opp_key in ("tl_lta", "fly_lta", "100t_lta"):
+            st = analyze_fearless_draft(
+                opponent_id=opp_key,
+                previous_games=OPPONENT_PROFILES[opp_key]["sample_bo5_history"],
+                game_number=5,
+                series_format="BO5",
+                fearless_mode="HARD",
+                corpus=None,
+            )
+            distinct_wrs = {c["wr_pct"] for c in st["available_champions"]}
+            self.assertGreaterEqual(len(distinct_wrs), 6)
+            g5_ids = [p["id"] for p in st["series_roadmap"][4]["picks"]]
+            self.assertEqual(len(g5_ids), 5)
+            self.assertFalse(all(cid.startswith("a") for cid in g5_ids))
+
+        # 2. Locked ban preserves opponent threat WR% (never drops to 52% global fallback)
+        st0 = analyze_fearless_draft(
+            opponent_id="tl_lta",
+            previous_games=[],
+            c9_side="BLUE",
+            draft_actions=[],
+            series_format="BO5",
+            corpus=None,
+        )
+        first_ban = st0["best_move"]
+        self.assertGreater(first_ban["wr_pct"], 60)
+        st1 = analyze_fearless_draft(
+            opponent_id="tl_lta",
+            previous_games=[],
+            c9_side="BLUE",
+            draft_actions=[{"side": "BLUE", "action": "BAN", "champ_id": first_ban["id"]}],
+            series_format="BO5",
+            corpus=None,
+        )
+        self.assertEqual(st1["live_whole_line"]["bans"][0]["id"], first_ban["id"])
+        self.assertEqual(st1["live_whole_line"]["bans"][0]["wr_pct"], first_ban["wr_pct"])
+        self.assertEqual(st1["series_roadmap"][0]["bans"][0]["wr_pct"], first_ban["wr_pct"])
+
+        # Also check GRID corpus Naafiri 88% preservation when available
+        corpus = StlGridCorpus()
+        if corpus.available and "47363" in corpus.teams:
+            hist_tl = corpus.get_series_fearless_history("3000374", "47363")[:2]
+            st_tl0 = analyze_fearless_draft("47363", hist_tl, c9_side="BLUE", draft_actions=[], corpus=corpus)
+            bm_tl = st_tl0["best_move"]
+            st_tl1 = analyze_fearless_draft(
+                "47363",
+                hist_tl,
+                c9_side="BLUE",
+                draft_actions=[{"side": "BLUE", "action": "BAN", "champ_id": bm_tl["id"]}],
+                corpus=corpus,
+            )
+            self.assertEqual(st_tl1["live_whole_line"]["bans"][0]["wr_pct"], bm_tl["wr_pct"])
+            self.assertEqual(st_tl1["series_roadmap"][2]["bans"][0]["wr_pct"], bm_tl["wr_pct"])
+
+        # 3. Copy accuracy: zero "Matches 3–3" / "Matches 5–5", consistent 5 ban pills, and "+5" in SOFT post_summary
+        for fmt, total_n in (("BO3", 3), ("BO5", 5)):
+            for g_num in range(1, total_n + 1):
+                st_copy = analyze_fearless_draft(
+                    opponent_id="tl_lta",
+                    previous_games=OPPONENT_PROFILES["tl_lta"]["sample_bo5_history"],
+                    game_number=g_num,
+                    series_format=fmt,
+                    corpus=None,
+                )
+                for card in st_copy["series_roadmap"]:
+                    self.assertNotIn("Matches 3–3", card["deny_goal"])
+                    self.assertNotIn("Matches 5–5", card["deny_goal"])
+                    self.assertEqual(len(card["bans"]), 5)
+
+        soft_sim = auto_simulate_draft_scope(
+            opponent_id="tl_lta",
+            previous_games=[],
+            c9_side="BLUE",
+            scope="CURRENT",
+            series_format="BO5",
+            fearless_mode="SOFT",
+            corpus=None,
+        )
+        self.assertTrue(any("(+5 new Fearless locks)" in line for line in soft_sim["final_state"]["post_summary"]))
+
+        # 4. Exact Python vs standalone_demo.js parity on Recipe 3 "3. PUNISH LOCKED PICK", comp_traits, and WR
+        node_bin = _find_node_binary()
+        if node_bin:
+            js_path = Path(__file__).resolve().parent.parent / "static" / "standalone_demo.js"
+            mid_payload = {
+                "opponent_id": "fly_lta",
+                "previous_games": [],
+                "c9_side": "RED",
+                "draft_actions": [
+                    {"side": "BLUE", "action": "BAN", "champ_id": "gnar"},
+                    {"side": "RED", "action": "BAN", "champ_id": "orianna"},
+                    {"side": "BLUE", "action": "BAN", "champ_id": "vi"},
+                    {"side": "RED", "action": "BAN", "champ_id": "sejuani"},
+                    {"side": "BLUE", "action": "BAN", "champ_id": "ahri"},
+                    {"side": "RED", "action": "BAN", "champ_id": "xayah"},
+                    {"side": "BLUE", "action": "PICK", "champ_id": "renekton"},
+                ],
+                "series_format": "BO5",
+                "fearless_mode": "HARD",
+            }
+            py_mid = analyze_fearless_draft(**mid_payload, corpus=None)
+            self.assertEqual(py_mid["denial_playbook"][2]["tag"], "3. PUNISH LOCKED PICK")
+            script = (
+                f"const demo = require({json.dumps(str(js_path))});"
+                f"console.log(JSON.stringify(demo.handle('/api/draft/analyze', {{body: JSON.stringify({json.dumps(mid_payload)})}})));"
+            )
+            proc = subprocess.run([node_bin, "-e", script], capture_output=True, text=True, check=True)
+            js_mid = json.loads(proc.stdout.strip())
+            self.assertEqual(py_mid["projected_c9_wr"], js_mid["projected_c9_wr"])
+            self.assertEqual(py_mid["denial_playbook"], js_mid["denial_playbook"])
+            self.assertEqual(py_mid["live_whole_line"], js_mid["live_whole_line"])
+            self.assertEqual(py_mid["series_roadmap"], js_mid["series_roadmap"])
+
+    def test_zstd_warning_fallback_and_zero_false_turn0_pool_pinches(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "meta").mkdir()
+            (tmp_path / "lol").mkdir()
+            (tmp_path / "meta" / "games.csv").write_text("series_id,game_id\n", encoding="utf-8")
+            (tmp_path / "lol" / "series.csv").write_text("series_id,file\n", encoding="utf-8")
+
+            err_buf = io.StringIO()
+            with patch.object(stl_loader_mod, "_zstd", None):
+                with redirect_stderr(err_buf):
+                    fallback_corpus = StlGridCorpus(data_dir=tmp_path)
+            self.assertFalse(fallback_corpus.available)
+            self.assertIn("pip install zstandard", err_buf.getvalue())
+
+        corpus = StlGridCorpus()
+        if corpus.available:
+            for opp in corpus.list_selectable_opponents():
+                st = analyze_fearless_draft(
+                    opponent_id=opp["id"],
+                    previous_games=[],
+                    c9_side="BLUE",
+                    draft_actions=[],
+                    corpus=corpus,
+                )
+                self.assertEqual(
+                    len(st["pinch_alerts"]),
+                    0,
+                    f"Unexpected Turn-0 pinch alert on {opp['raw_name']}: {st['pinch_alerts']}",
+                )
+                for slot in st["opp_slots"]:
+                    self.assertGreaterEqual(
+                        slot["remaining_sa"],
+                        3,
+                        f"Low-sample false Turn-0 pinch on {opp['raw_name']} {slot['role']}",
+                    )
+                self.assertFalse(
+                    any("Already Starved" in dp["title"] for dp in st["denial_playbook"]),
+                    f"False Turn-0 'Already Starved!' on {opp['raw_name']}",
+                )
+
+    def test_repo_hygiene_no_personal_paths_or_brittle_sdk_lock(self):
+        repo_root = Path(__file__).resolve().parent.parent
+        personal_prefix = "/" + "Users" + "/"
+        checked_files = [
+            repo_root / "README.md",
+            repo_root / "AI_SHOWCASE.md",
+            repo_root / "docs" / "DEVPOST_SUBMISSION.md",
+            repo_root / "tests" / "test_riftbrief.py",
+            repo_root / "static" / "index.html",
+            repo_root / "static" / "standalone_demo.js",
+            repo_root / ".idea" / "misc.xml",
+        ]
+        for fpath in checked_files:
+            content = fpath.read_text(encoding="utf-8")
+            self.assertNotIn(personal_prefix, content, f"Personal path leaked in {fpath.name}")
+        misc_xml = (repo_root / ".idea" / "misc.xml").read_text(encoding="utf-8")
+        self.assertNotIn('project-jdk-name="Python 3.14"', misc_xml)
 
 
 if __name__ == "__main__":

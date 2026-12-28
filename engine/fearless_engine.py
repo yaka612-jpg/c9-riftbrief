@@ -49,14 +49,102 @@ def _shrunk_wr(raw_wr: float, games: int, global_wr: float = 0.51) -> float:
     return (wins + 2.5 * global_wr) / (games + 2.5)
 
 
+def _dedup_valid_ids(raw_ids: Any, allowed: Set[str]) -> List[str]:
+    if not isinstance(raw_ids, (list, tuple)):
+        return []
+    out: List[str] = []
+    seen: Set[str] = set()
+    for item in raw_ids:
+        cid = str(item) if item is not None else ""
+        if cid in allowed and cid not in seen:
+            out.append(cid)
+            seen.add(cid)
+    return out
+
+
+def _sanitize_previous_games(
+    previous_games: Any,
+    valid_ids: Optional[Set[str]] = None,
+) -> List[Dict[str, Any]]:
+    """Drop null/malformed game entries and normalize pick/ban slug lists."""
+    allowed = valid_ids if valid_ids is not None else set(CHAMP_BY_ID.keys())
+    if not isinstance(previous_games, (list, tuple)):
+        return []
+    cleaned: List[Dict[str, Any]] = []
+    for g in previous_games:
+        if not isinstance(g, dict):
+            continue
+        raw_gnum = g.get("game")
+        gnum = raw_gnum if isinstance(raw_gnum, int) and raw_gnum > 0 else (len(cleaned) + 1)
+        entry: Dict[str, Any] = {
+            "game": gnum,
+            "c9_picks": _dedup_valid_ids(g.get("c9_picks"), allowed),
+            "opp_picks": _dedup_valid_ids(g.get("opp_picks"), allowed),
+            "c9_bans": _dedup_valid_ids(g.get("c9_bans"), allowed),
+            "bans": _dedup_valid_ids(g.get("bans"), allowed),
+        }
+        if g.get("winner"):
+            entry["winner"] = str(g["winner"])
+        if g.get("patch"):
+            entry["patch"] = str(g["patch"])
+        if g.get("synthesized"):
+            entry["synthesized"] = True
+        cleaned.append(entry)
+    return cleaned
+
+
+def _remaining_matches_phrase(m_num: int, total_matches: int) -> str:
+    if m_num >= total_matches:
+        return ""
+    if m_num + 1 == total_matches:
+        return f"Match {total_matches}"
+    return f"Matches {m_num + 1}–{total_matches}"
+
+
+def _build_comfort_and_threat_lookups(
+    c9_pools: Dict[str, Dict[str, Any]],
+    opp_pools: Dict[str, Dict[str, Any]],
+    champ_map: Dict[str, Dict[str, Any]],
+) -> Tuple[Dict[str, Tuple[str, float, int]], Dict[str, Tuple[str, str, int]]]:
+    c9_lookup: Dict[str, Tuple[str, float, int]] = {}
+    for r in ROLES:
+        player = c9_pools.get(r, {}).get("player", f"C9 {r}")
+        for p in c9_pools.get(r, {}).get("picks", []):
+            cid = p.get("id", "")
+            if cid not in champ_map:
+                continue
+            g_wr = champ_map[cid].get("global_wr", 0.51)
+            est = _shrunk_wr(p["wr"], p["games"], g_wr)
+            prev = c9_lookup.get(cid)
+            if prev is None or est > prev[1]:
+                c9_lookup[cid] = (player, est, int(p["games"]))
+
+    opp_lookup: Dict[str, Tuple[str, str, int]] = {}
+    opp_best_raw: Dict[str, float] = {}
+    for r in ROLES:
+        player = opp_pools.get(r, {}).get("player", r)
+        for p in opp_pools.get(r, {}).get("picks", []):
+            cid = p.get("id", "")
+            if cid not in champ_map:
+                continue
+            g_wr = champ_map[cid].get("global_wr", 0.51)
+            est = _shrunk_wr(p["wr"], p["games"], g_wr)
+            if cid not in opp_best_raw or est > opp_best_raw[cid]:
+                opp_best_raw[cid] = est
+                opp_lookup[cid] = (r, player, round(est * 100))
+
+    return c9_lookup, opp_lookup
+
+
 def compute_fearless_locked_map(
     previous_games: List[Dict[str, Any]],
     valid_ids: Optional[Set[str]] = None,
     side_filter: str = "BOTH",
 ) -> Dict[str, str]:
     allowed = valid_ids if valid_ids is not None else set(CHAMP_BY_ID.keys())
+    sanitized = _sanitize_previous_games(previous_games, allowed)
     locked_map: Dict[str, str] = {}
-    for idx, g in enumerate(previous_games, start=1):
+    for idx, g in enumerate(sanitized, start=1):
         g_tag = f"G{g.get('game', idx)}"
         if side_filter == "C9":
             seq = list(g.get("c9_picks", []))
@@ -133,6 +221,15 @@ def build_macro_scouting_brief(
     if corpus and corpus.available and opponent_id in corpus.teams:
         return corpus.build_live_scouting_brief(opponent_id)
     profile = OPPONENT_PROFILES.get(opponent_id) or OPPONENT_PROFILES["tl_lta"]
+    mm = profile.get("macro_metrics") or {}
+    grub_pct = round(mm.get("voidgrub_rate_14m", 0.70) * 100)
+    drake_pct = round(mm.get("first_drake_rate", 0.42) * 100)
+    roam_pct = round(mm.get("bot_roam_before_8m", 0.68) * 100)
+    ata_pct = round(mm.get("atakhan_contest_rate", 0.78) * 100)
+    baron_gold = int(mm.get("baron_powerplay_gold", 2680))
+    blue_pct = round(mm.get("blue_win_rate", 0.63) * 100)
+    red_pct = round(mm.get("red_win_rate", 0.47) * 100)
+    deep_pct = round(mm.get("game4_5_win_rate", 0.38) * 100)
     return {
         "source": "pro_snapshot_fallback",
         "opponent_id": profile["id"],
@@ -140,12 +237,256 @@ def build_macro_scouting_brief(
         "matches_analyzed": profile["matches_analyzed"],
         "telemetry_games": profile["matches_analyzed"],
         "headline_bullets": [
-            {"label": "Early Map", "detail": "Prioritizes early top Voidgrubs over 1st Drake."},
-            {"label": "Draft Focus", "detail": "Targets comfort engage Supports and Top tanks early."},
-            {"label": "Mid-Game", "detail": "Forces river objective fights at 20:00."},
-            {"label": "Bo5 Stamina", "detail": "Sharp drop-off in Games 4–5 under Fearless locks."},
+            {
+                "label": "Early River & Objectives",
+                "detail": f"14m Voidgrub control {grub_pct}% vs 1st Drake {drake_pct}% • Support roam before 8:00 in {roam_pct}% of games.",
+            },
+            {
+                "label": "Cloud9 Kia Counter-Call",
+                "detail": (
+                    "Contest 6:00 top river with Mid/Jungle push or trade early bot plates and 1st Drake."
+                    if grub_pct >= drake_pct + 10
+                    else "Establish early bot-river vision to block Drake stacking and take free Voidgrubs."
+                ),
+            },
+            {
+                "label": "Mid-Game Objective Habits",
+                "detail": f"20:00 river objective contest rate {ata_pct}% • Average Baron power-play +{baron_gold} gold.",
+            },
+            {
+                "label": "Side Split & Bo5 Stamina",
+                "detail": f"Blue side {blue_pct}% vs Red side {red_pct}% • Games 4–5 Fearless win rate drops to {deep_pct}%.",
+            },
         ],
     }
+
+
+def _plan_upcoming_match_alloc(
+    m_num: int,
+    burned_c9: Set[str],
+    burned_opp: Set[str],
+    champ_map: Dict[str, Dict[str, Any]],
+    all_champs: List[Dict[str, Any]],
+    c9_pools: Dict[str, Dict[str, Any]],
+    opp_pools: Dict[str, Dict[str, Any]],
+) -> Dict[str, Any]:
+    """Deterministically plan 5 C9 picks, 5 C9 target bans, and 5 expected Opponent picks for match `m_num`."""
+    sorted_meta = sorted(all_champs, key=lambda c: (-c.get("global_wr", 0.51), c["id"]))
+
+    role_vuln: List[Tuple[int, float, str]] = []
+    for r in ROLES:
+        rem_sa = [
+            p for p in opp_pools[r]["picks"]
+            if p["tier"] in ("S", "A") and p["id"] not in burned_opp and p["id"] in champ_map
+        ]
+        top_wr = rem_sa[0]["wr"] if rem_sa else opp_pools[r]["drop_off_wr"]
+        role_vuln.append((len(rem_sa), -top_wr, r))
+    role_vuln.sort()
+    choke_role = role_vuln[0][2]
+    choke_player = opp_pools[choke_role]["player"]
+
+    # 1. Select 5 optimal non-overlapping Cloud9 Kia picks first (allowing high-value steals!)
+    match_picks: List[Dict[str, Any]] = []
+    match_pick_ids: Set[str] = set()
+    opp_sa_all = {
+        p["id"]
+        for r in ROLES
+        for p in opp_pools[r]["picks"]
+        if p["tier"] in ("S", "A") and p["id"] not in burned_opp
+    }
+
+    for r in ROLES:
+        c9_r = c9_pools[r]
+        best_choice: Optional[Tuple[float, str, int]] = None
+        candidates = [dict(p, primary=True) for p in c9_r.get("picks", [])]
+        known = {p["id"] for p in candidates}
+        for c in sorted_meta:
+            if r in c["roles"] and c["id"] not in known:
+                candidates.append(
+                    {
+                        "id": c["id"],
+                        "games": 2,
+                        "wr": c.get("global_wr", 0.51),
+                        "tier": "B",
+                        "primary": c["roles"][0] == r,
+                    }
+                )
+
+        for p in candidates:
+            cid = p["id"]
+            if cid in burned_c9 or cid in match_pick_ids or cid not in champ_map:
+                continue
+            g_wr = champ_map[cid].get("global_wr", 0.51)
+            est_wr = _shrunk_wr(p["wr"], p["games"], g_wr)
+            steal_boost = 0.06 if cid in opp_sa_all else 0.0
+            role_fit = 0.0 if p.get("primary", True) else -0.018
+            val = est_wr + steal_boost + role_fit
+            if best_choice is None or val > best_choice[0]:
+                best_choice = (val, cid, round(est_wr * 100))
+
+        if best_choice:
+            _, cid, wr_pct = best_choice
+            match_pick_ids.add(cid)
+            match_picks.append(
+                {
+                    "id": cid,
+                    "name": champ_map[cid]["name"],
+                    "role": r,
+                    "player": c9_r["player"],
+                    "icon": champ_map[cid].get("icon", champ_icon_url(cid)),
+                    "wr_pct": wr_pct,
+                }
+            )
+
+    # 2. Select 5 optimal target bans (never banning Cloud9's planned 5 picks!)
+    ban_pool: List[Tuple[float, str, str, int]] = []
+    for r in ROLES:
+        rem = [
+            p for p in opp_pools[r]["picks"]
+            if p["id"] not in burned_opp and p["id"] not in match_pick_ids and p["id"] in champ_map
+        ]
+        sa_cnt = sum(1 for p in rem if p["tier"] in ("S", "A"))
+        for p in rem:
+            g_wr = champ_map[p["id"]].get("global_wr", 0.51)
+            est_wr = _shrunk_wr(p["wr"], p["games"], g_wr)
+            choke_boost = 0.14 if (r == choke_role and sa_cnt <= 2) else (0.08 if sa_cnt == 1 else 0.0)
+            ban_pool.append((est_wr + choke_boost, p["id"], r, round(est_wr * 100)))
+    ban_pool.sort(reverse=True)
+
+    match_bans: List[Dict[str, Any]] = []
+    match_ban_ids: Set[str] = set()
+    for _, cid, r, wr_pct in ban_pool:
+        if cid not in match_ban_ids and cid not in match_pick_ids:
+            match_bans.append(
+                {
+                    "id": cid,
+                    "name": champ_map[cid]["name"],
+                    "role": r,
+                    "icon": champ_map[cid].get("icon", champ_icon_url(cid)),
+                    "wr_pct": wr_pct,
+                }
+            )
+            match_ban_ids.add(cid)
+        if len(match_bans) == 5:
+            break
+
+    if len(match_bans) < 5:
+        for c in sorted_meta:
+            cid = c["id"]
+            if cid not in burned_opp and cid not in match_pick_ids and cid not in match_ban_ids:
+                match_bans.append(
+                    {
+                        "id": cid,
+                        "name": c["name"],
+                        "role": c["roles"][0],
+                        "icon": c.get("icon", champ_icon_url(cid)),
+                        "wr_pct": round(c.get("global_wr", 0.51) * 100),
+                    }
+                )
+                match_ban_ids.add(cid)
+            if len(match_bans) == 5:
+                break
+
+    # 3. Simulate Opponent's 5 expected picks (with fallback so all 5 roles lock cleanly)
+    sim_opp_list: List[str] = []
+    sim_opp_ids: Set[str] = set()
+    for r in ROLES:
+        chosen_opp: Optional[str] = None
+        for p in opp_pools[r]["picks"]:
+            cid = p["id"]
+            if (
+                cid in champ_map
+                and cid not in burned_opp
+                and cid not in match_ban_ids
+                and cid not in match_pick_ids
+                and cid not in sim_opp_ids
+            ):
+                chosen_opp = cid
+                break
+        if not chosen_opp:
+            for c in sorted_meta:
+                cid = c["id"]
+                if (
+                    r in c["roles"]
+                    and cid not in burned_opp
+                    and cid not in match_ban_ids
+                    and cid not in match_pick_ids
+                    and cid not in sim_opp_ids
+                ):
+                    chosen_opp = cid
+                    break
+        if chosen_opp:
+            sim_opp_ids.add(chosen_opp)
+            sim_opp_list.append(chosen_opp)
+
+    return {
+        "choke_role": choke_role,
+        "choke_player": choke_player,
+        "match_picks": match_picks,
+        "match_pick_ids": match_pick_ids,
+        "match_bans": match_bans,
+        "match_ban_ids": match_ban_ids,
+        "sim_opp_list": sim_opp_list,
+        "sim_opp_ids": sim_opp_ids,
+    }
+
+
+def _synthesize_prior_games(
+    clean_prev: List[Dict[str, Any]],
+    target_prev_count: int,
+    champ_map: Dict[str, Dict[str, Any]],
+    all_champs: List[Dict[str, Any]],
+    c9_pools: Dict[str, Dict[str, Any]],
+    opp_pools: Dict[str, Dict[str, Any]],
+    is_soft: bool,
+) -> List[Dict[str, Any]]:
+    """Deterministically fill any skipped intermediate games so `len(result) == target_prev_count`."""
+    out = [dict(g, game=idx + 1) for idx, g in enumerate(clean_prev[:target_prev_count])]
+    if len(out) >= target_prev_count:
+        return out
+
+    burned_c9: Set[str] = set()
+    burned_opp: Set[str] = set()
+    for g in out:
+        c9_p = [cid for cid in g.get("c9_picks", []) if cid in champ_map]
+        opp_p = [cid for cid in g.get("opp_picks", []) if cid in champ_map]
+        if is_soft:
+            burned_c9.update(c9_p)
+            burned_opp.update(opp_p)
+        else:
+            burned_c9.update(c9_p + opp_p)
+            burned_opp.update(c9_p + opp_p)
+
+    for m_num in range(len(out) + 1, target_prev_count + 1):
+        alloc = _plan_upcoming_match_alloc(
+            m_num=m_num,
+            burned_c9=burned_c9,
+            burned_opp=burned_opp,
+            champ_map=champ_map,
+            all_champs=all_champs,
+            c9_pools=c9_pools,
+            opp_pools=opp_pools,
+        )
+        c9_p = [p["id"] for p in alloc["match_picks"]]
+        opp_p = alloc["sim_opp_list"]
+        c9_b = [b["id"] for b in alloc["match_bans"]]
+        if is_soft:
+            burned_c9.update(c9_p)
+            burned_opp.update(opp_p)
+        else:
+            burned_c9.update(c9_p + opp_p)
+            burned_opp.update(c9_p + opp_p)
+        out.append(
+            {
+                "game": m_num,
+                "synthesized": True,
+                "c9_picks": c9_p,
+                "opp_picks": opp_p,
+                "c9_bans": c9_b,
+                "bans": c9_b,
+            }
+        )
+    return out
 
 
 def _build_series_roadmap(
@@ -165,14 +506,44 @@ def _build_series_roadmap(
     roadmap: List[Dict[str, Any]] = []
     burned_c9: Set[str] = set()
     burned_opp: Set[str] = set()
+    c9_lookup, opp_lookup = _build_comfort_and_threat_lookups(c9_pools, opp_pools, champ_map)
+    sorted_meta = sorted(all_champs, key=lambda c: (-c.get("global_wr", 0.51), c["id"]))
 
     # 1. Include already-completed games in the series so locks carry forward accurately
     for idx in range(min(len(previous_games), total_matches)):
         g = previous_games[idx]
         m_num = idx + 1
+        locked_before_completed = len(burned_c9)
         c9_p = [cid for cid in g.get("c9_picks", []) if cid in champ_map]
         opp_p = [cid for cid in g.get("opp_picks", []) if cid in champ_map]
-        g_bans = [cid for cid in g.get("bans", []) if cid in champ_map]
+        raw_c9_bans = [cid for cid in g.get("c9_bans", []) if cid in champ_map]
+        raw_all_bans = [cid for cid in g.get("bans", []) if cid in champ_map]
+
+        comp_ban_ids: List[str] = []
+        picked_in_match = set(c9_p + opp_p)
+        for cid in raw_c9_bans + raw_all_bans:
+            if cid not in comp_ban_ids and cid not in picked_in_match:
+                comp_ban_ids.append(cid)
+            if len(comp_ban_ids) == 5:
+                break
+        if len(comp_ban_ids) < 5:
+            threat_fallback = sorted(
+                (cid for cid in opp_lookup if cid not in picked_in_match and cid not in burned_opp),
+                key=lambda cid: -opp_lookup[cid][2],
+            )
+            for cid in threat_fallback:
+                if cid not in comp_ban_ids:
+                    comp_ban_ids.append(cid)
+                if len(comp_ban_ids) == 5:
+                    break
+        if len(comp_ban_ids) < 5:
+            for c in sorted_meta:
+                cid = c["id"]
+                if cid not in picked_in_match and cid not in comp_ban_ids:
+                    comp_ban_ids.append(cid)
+                if len(comp_ban_ids) == 5:
+                    break
+
         if is_soft:
             burned_c9.update(c9_p)
             burned_opp.update(opp_p)
@@ -180,28 +551,41 @@ def _build_series_roadmap(
             burned_c9.update(c9_p + opp_p)
             burned_opp.update(c9_p + opp_p)
 
-        per_game_lock = 5 if is_soft else 10
         c9_comp_roles = _assign_picks_to_roles(c9_p[:5], champ_map, c9_pools)
         ordered_comp_picks = [
             (r, c9_comp_roles[r]) for r in ROLES if r in c9_comp_roles
         ]
+        rem_phrase = _remaining_matches_phrase(m_num, total_matches)
+        comp_deny_goal = (
+            f"Locked out picks from returning in {rem_phrase}."
+            if rem_phrase
+            else "Series decider completed."
+        )
+        comp_headline = (
+            f"Match {m_num} Projected Prior — {'5/Team' if is_soft else '10'} Champions Locked"
+            if g.get("synthesized")
+            else f"Match {m_num} Completed — {'5/Team' if is_soft else '10'} Champions Locked"
+        )
         roadmap.append(
             {
                 "match_number": m_num,
                 "status": "COMPLETED",
-                "locked_before": (m_num - 1) * per_game_lock,
+                "synthesized": bool(g.get("synthesized")),
+                "locked_before": locked_before_completed,
                 "projected_wr": 55,
-                "headline": f"Match {m_num} Completed — {'5/Team' if is_soft else '10'} Champions Locked",
-                "deny_goal": f"Locked out picks from returning in Matches {m_num + 1}–{total_matches}.",
+                "headline": comp_headline,
+                "deny_goal": comp_deny_goal,
                 "bans": [
                     {
                         "id": cid,
                         "name": champ_map[cid]["name"],
-                        "role": champ_map[cid]["roles"][0],
+                        "role": opp_lookup[cid][0] if cid in opp_lookup else champ_map[cid]["roles"][0],
                         "icon": champ_map[cid].get("icon", champ_icon_url(cid)),
-                        "wr_pct": round(champ_map[cid].get("global_wr", 0.52) * 100),
+                        "wr_pct": opp_lookup[cid][2]
+                        if cid in opp_lookup
+                        else round(champ_map[cid].get("global_wr", 0.52) * 100),
                     }
-                    for cid in (g_bans[:3] or opp_p[:3])
+                    for cid in comp_ban_ids[:5]
                 ],
                 "picks": [
                     {
@@ -210,7 +594,9 @@ def _build_series_roadmap(
                         "role": r,
                         "player": c9_pools[r]["player"],
                         "icon": champ_map[cid].get("icon", champ_icon_url(cid)),
-                        "wr_pct": round(champ_map[cid].get("global_wr", 0.54) * 100),
+                        "wr_pct": round(c9_lookup[cid][1] * 100)
+                        if cid in c9_lookup
+                        else round(champ_map[cid].get("global_wr", 0.54) * 100),
                     }
                     for r, cid in ordered_comp_picks
                 ],
@@ -268,11 +654,19 @@ def _build_series_roadmap(
             for r in ROLES:
                 if r in opp_filled_now:
                     continue
+                picked_for_r = False
                 for p in opp_pools[r]["picks"]:
                     cid = p["id"]
                     if cid not in burned_opp and cid not in blocked_now and cid not in sim_opp_ids and cid in champ_map:
                         sim_opp_ids.add(cid)
+                        picked_for_r = True
                         break
+                if not picked_for_r:
+                    for c in sorted_meta:
+                        cid = c["id"]
+                        if r in c["roles"] and cid not in burned_opp and cid not in blocked_now and cid not in sim_opp_ids:
+                            sim_opp_ids.add(cid)
+                            break
 
             if is_soft:
                 burned_c9.update(match_pick_ids)
@@ -282,6 +676,7 @@ def _build_series_roadmap(
                 burned_opp.update(match_pick_ids | sim_opp_ids)
 
             locked_cnt = sum(1 for p in match_picks if p["locked"])
+            rem_phrase = _remaining_matches_phrase(m_num, total_matches)
             roadmap.append(
                 {
                     "match_number": m_num,
@@ -290,110 +685,34 @@ def _build_series_roadmap(
                     "locked_before": locked_before,
                     "projected_wr": int(live_current_suggestion.get("full_line_wr", 56)),
                     "headline": f"Match {m_num}: Live Synced AI Suggestion",
-                    "deny_goal": f"Synced with current match board ({locked_cnt}/5 C9 picks locked; carries locks into Matches {m_num + 1}–{total_matches})."
-                    if m_num < total_matches
-                    else f"Synced with current decider board ({locked_cnt}/5 C9 picks locked).",
-                    "bans": match_bans[:3],
+                    "deny_goal": (
+                        f"Synced with current match board ({locked_cnt}/5 C9 picks locked; carries locks into {rem_phrase})."
+                        if rem_phrase
+                        else f"Synced with current decider board ({locked_cnt}/5 C9 picks locked)."
+                    ),
+                    "bans": match_bans,
                     "all_bans": match_bans,
                     "picks": match_picks,
                 }
             )
             continue
 
-        # Rank opponent roles by how vulnerable they are at this stage of the series
-        role_vuln: List[Tuple[int, float, str]] = []
-        for r in ROLES:
-            rem_sa = [
-                p for p in opp_pools[r]["picks"]
-                if p["tier"] in ("S", "A") and p["id"] not in burned_opp and p["id"] in champ_map
-            ]
-            top_wr = rem_sa[0]["wr"] if rem_sa else opp_pools[r]["drop_off_wr"]
-            role_vuln.append((len(rem_sa), -top_wr, r))
-        role_vuln.sort()
-        choke_role = role_vuln[0][2]
-        choke_player = opp_pools[choke_role]["player"]
-
-        # Select 3 optimal target bans for Match m_num (prioritizing choke_role + highest opponent WR)
-        ban_pool: List[Tuple[float, str, str, int]] = []
-        for r in ROLES:
-            rem = [p for p in opp_pools[r]["picks"] if p["id"] not in burned_opp and p["id"] in champ_map]
-            sa_cnt = sum(1 for p in rem if p["tier"] in ("S", "A"))
-            for p in rem:
-                g_wr = champ_map[p["id"]].get("global_wr", 0.51)
-                est_wr = _shrunk_wr(p["wr"], p["games"], g_wr)
-                choke_boost = 0.14 if (r == choke_role and sa_cnt <= 2) else (0.08 if sa_cnt == 1 else 0.0)
-                ban_pool.append((est_wr + choke_boost, p["id"], r, round(est_wr * 100)))
-        ban_pool.sort(reverse=True)
-
-        match_bans = []
-        match_ban_ids: Set[str] = set()
-        for _, cid, r, wr_pct in ban_pool:
-            if cid not in match_ban_ids:
-                match_bans.append(
-                    {
-                        "id": cid,
-                        "name": champ_map[cid]["name"],
-                        "role": r,
-                        "icon": champ_map[cid].get("icon", champ_icon_url(cid)),
-                        "wr_pct": wr_pct,
-                    }
-                )
-                match_ban_ids.add(cid)
-            if len(match_bans) == 3:
-                break
-
-        # Select 5 optimal non-overlapping Cloud9 Kia picks (1 per role) for Match m_num
-        match_picks = []
-        match_pick_ids: Set[str] = set()
-        opp_sa_all = {
-            p["id"]
-            for r in ROLES
-            for p in opp_pools[r]["picks"]
-            if p["tier"] in ("S", "A") and p["id"] not in burned_opp
-        }
-
-        for r in ROLES:
-            c9_r = c9_pools[r]
-            best_choice: Optional[Tuple[float, str, int]] = None
-            candidates = list(c9_r.get("picks", []))
-            known = {p["id"] for p in candidates}
-            for c in all_champs:
-                if r in c["roles"] and c["id"] not in known:
-                    candidates.append({"id": c["id"], "games": 2, "wr": c.get("global_wr", 0.51), "tier": "B"})
-
-            for p in candidates:
-                cid = p["id"]
-                if cid in burned_c9 or cid in match_ban_ids or cid in match_pick_ids or cid not in champ_map:
-                    continue
-                g_wr = champ_map[cid].get("global_wr", 0.51)
-                est_wr = _shrunk_wr(p["wr"], p["games"], g_wr)
-                steal_boost = 0.06 if cid in opp_sa_all else 0.0
-                val = est_wr + steal_boost
-                if best_choice is None or val > best_choice[0]:
-                    best_choice = (val, cid, round(est_wr * 100))
-
-            if best_choice:
-                _, cid, wr_pct = best_choice
-                match_pick_ids.add(cid)
-                match_picks.append(
-                    {
-                        "id": cid,
-                        "name": champ_map[cid]["name"],
-                        "role": r,
-                        "player": c9_r["player"],
-                        "icon": champ_map[cid].get("icon", champ_icon_url(cid)),
-                        "wr_pct": wr_pct,
-                    }
-                )
-
-        # Simulate Opponent's 5 expected picks so future matches in the Bo3/Bo5 respect 10 new Fearless locks
-        sim_opp_ids: Set[str] = set()
-        for r in ROLES:
-            for p in opp_pools[r]["picks"]:
-                cid = p["id"]
-                if cid not in burned_opp and cid not in match_ban_ids and cid not in match_pick_ids and cid not in sim_opp_ids:
-                    sim_opp_ids.add(cid)
-                    break
+        alloc = _plan_upcoming_match_alloc(
+            m_num=m_num,
+            burned_c9=burned_c9,
+            burned_opp=burned_opp,
+            champ_map=champ_map,
+            all_champs=all_champs,
+            c9_pools=c9_pools,
+            opp_pools=opp_pools,
+        )
+        choke_role = alloc["choke_role"]
+        choke_player = alloc["choke_player"]
+        match_picks = alloc["match_picks"]
+        match_pick_ids = alloc["match_pick_ids"]
+        match_bans = alloc["match_bans"]
+        match_ban_ids = alloc["match_ban_ids"]
+        sim_opp_ids = alloc["sim_opp_ids"]
 
         if is_soft:
             burned_c9.update(match_pick_ids)
@@ -418,10 +737,11 @@ def _build_series_roadmap(
                 "projected_wr": proj_wr,
                 "headline": f"Match {m_num}: {stage_themes[min(m_num - 1, len(stage_themes) - 1)]}",
                 "deny_goal": (
-                    f"Target {choke_player} ({choke_role}) → leaves {rem_after} S/A comfort picks "
+                    f"Target {choke_player} ({choke_role}) — leaves {rem_after} S/A comfort picks "
                     f"({round(opp_pools[choke_role]['drop_off_wr']*100)}% fallback WR)."
                 ),
                 "bans": match_bans,
+                "all_bans": match_bans,
                 "picks": match_picks,
             }
         )
@@ -440,6 +760,7 @@ def analyze_fearless_draft(
     series_format: str = "BO5",
     fearless_mode: str = "HARD",
     corpus: Optional[StlGridCorpus] = None,
+    game_number: Optional[int] = None,
 ) -> Dict[str, Any]:
     """Full 20-turn Blueprint B simulator + Highest-WR Opening Advice + Denial Playbook + Bo3/Bo5 Plan."""
     use_stl = bool(corpus and corpus.available and opponent_id in corpus.teams)
@@ -468,8 +789,6 @@ def analyze_fearless_draft(
         }
 
     total_matches = 3 if str(series_format).upper() == "BO3" else 5
-    trimmed_prev_games = list(previous_games)[: total_matches - 1]
-
     is_soft = str(fearless_mode).upper() == "SOFT"
     mode_label = "SOFT" if is_soft else "HARD"
 
@@ -477,6 +796,34 @@ def analyze_fearless_draft(
     opp_side_up = "BLUE" if c9_side_up == "RED" else "RED"
 
     valid_set = set(champ_map.keys())
+    clean_prev = _sanitize_previous_games(previous_games, valid_set)[: total_matches - 1]
+
+    req_game_num: Optional[int] = None
+    if game_number is not None:
+        try:
+            req_game_num = max(1, min(total_matches, int(game_number)))
+        except (TypeError, ValueError):
+            req_game_num = None
+
+    if req_game_num is not None:
+        target_prev_len = req_game_num - 1
+        if len(clean_prev) > target_prev_len:
+            trimmed_prev_games = clean_prev[:target_prev_len]
+        elif len(clean_prev) < target_prev_len:
+            trimmed_prev_games = _synthesize_prior_games(
+                clean_prev=clean_prev,
+                target_prev_count=target_prev_len,
+                champ_map=champ_map,
+                all_champs=all_champs,
+                c9_pools=c9_pools,
+                opp_pools=opp_pools,
+                is_soft=is_soft,
+            )
+        else:
+            trimmed_prev_games = clean_prev
+    else:
+        trimmed_prev_games = clean_prev
+
     mutual_locked_map = compute_fearless_locked_map(trimmed_prev_games, valid_set, "BOTH")
     c9_only_map = compute_fearless_locked_map(trimmed_prev_games, valid_set, "C9")
     opp_only_map = compute_fearless_locked_map(trimmed_prev_games, valid_set, "OPP")
@@ -488,6 +835,7 @@ def analyze_fearless_draft(
     red_bans: List[str] = []
     blue_picks: List[str] = []
     red_picks: List[str] = []
+    valid_draft_actions: List[Dict[str, str]] = []
 
     if draft_actions is not None:
         seen_in_draft: Set[str] = set()
@@ -498,9 +846,21 @@ def analyze_fearless_draft(
             cid = str(act.get("champ_id", ""))
             if not cid or cid not in champ_map or cid in seen_in_draft:
                 continue
-            seen_in_draft.add(cid)
             side, kind, _ = PRO_DRAFT_SEQUENCE[valid_idx]
+            act_side = str(act.get("side") or "").upper()
+            act_kind = str(act.get("action") or "").upper()
+            if (act_side and act_side != side) or (act_kind and act_kind != kind):
+                break
+            actor_is_c9 = side == c9_side_up
+            if kind == "PICK":
+                locked_for_turn = c9_fearless_locked if actor_is_c9 else opp_fearless_locked
+            else:
+                locked_for_turn = opp_fearless_locked if actor_is_c9 else c9_fearless_locked
+            if cid in locked_for_turn:
+                continue
+            seen_in_draft.add(cid)
             valid_idx += 1
+            valid_draft_actions.append({"side": side, "action": kind, "champ_id": cid})
             if kind == "BAN":
                 (blue_bans if side == "BLUE" else red_bans).append(cid)
             else:
@@ -510,9 +870,22 @@ def analyze_fearless_draft(
         opp_picks_list = red_picks if c9_side_up == "BLUE" else blue_picks
         all_bans = blue_bans + red_bans
     else:
-        all_bans = list(current_bans or [])
-        c9_picks_list = list(c9_picks or [])
-        opp_picks_list = list(opp_picks or [])
+        seen_legacy: Set[str] = set()
+        c9_picks_list = []
+        for cid in (c9_picks or []):
+            if cid in valid_set and cid not in c9_fearless_locked and cid not in seen_legacy:
+                c9_picks_list.append(cid)
+                seen_legacy.add(cid)
+        opp_picks_list = []
+        for cid in (opp_picks or []):
+            if cid in valid_set and cid not in opp_fearless_locked and cid not in seen_legacy:
+                opp_picks_list.append(cid)
+                seen_legacy.add(cid)
+        all_bans = []
+        for cid in (current_bans or []):
+            if cid in valid_set and cid not in seen_legacy:
+                all_bans.append(cid)
+                seen_legacy.add(cid)
         blue_picks = c9_picks_list if c9_side_up == "BLUE" else opp_picks_list
         red_picks = opp_picks_list if c9_side_up == "BLUE" else c9_picks_list
         blue_bans = all_bans[::2][:5]
@@ -571,11 +944,7 @@ def analyze_fearless_draft(
     # 1. Highest Win-Rate Opponent Bans & Pinch Detection
     pinch_alerts: List[Dict[str, Any]] = []
     ban_candidates: List[Dict[str, Any]] = []
-    c9_comfort_lookup: Dict[str, Tuple[str, float, int]] = {}
-    for r in ROLES:
-        for p in c9_pools[r].get("picks", []):
-            g_wr = champ_map.get(p["id"], {}).get("global_wr", 0.51)
-            c9_comfort_lookup[p["id"]] = (c9_pools[r]["player"], _shrunk_wr(p["wr"], p["games"], g_wr), p["games"])
+    c9_comfort_lookup, opp_threat_lookup = _build_comfort_and_threat_lookups(c9_pools, opp_pools, champ_map)
 
     for role in ROLES:
         role_info = opp_pools[role]
@@ -607,7 +976,7 @@ def analyze_fearless_draft(
                     "role": role,
                     "player": player_name,
                     "target_champ": last_pick["id"],
-                    "bullet": f"Deny {cname} → {player_name} ({role}) drops to {round(role_info['drop_off_wr']*100)}% WR!",
+                    "bullet": f"Deny {cname} — {player_name} ({role}) drops to {round(role_info['drop_off_wr']*100)}% WR!",
                 }
             )
 
@@ -684,7 +1053,10 @@ def analyze_fearless_draft(
         c9_player = c9_role.get("player", f"C9 {role}")
         role_pool = list(c9_role.get("picks", []))
         known_ids = {p["id"] for p in role_pool}
-        for c in sorted(all_champs, key=lambda x: x.get("global_wr", 0.5), reverse=True):
+        for c in sorted(
+            all_champs,
+            key=lambda x: (x["roles"][0] != role, -x.get("global_wr", 0.51), x["id"]),
+        ):
             if role in c["roles"] and c["id"] not in known_ids:
                 role_pool.append({"id": c["id"], "games": 2, "wr": c.get("global_wr", 0.51), "tier": "B"})
 
@@ -809,7 +1181,7 @@ def analyze_fearless_draft(
                     "tag": f"1. CHOKE {c_role} POOL",
                     "title": f"Starve {c_player} ({c_role})",
                     "targets": targets,
-                    "summary": f"{steps_txt} → {c_player} drops to {round(drop_wr*100)}% WR off-comfort fallback.",
+                    "summary": f"{steps_txt} — {c_player} drops to {round(drop_wr*100)}% WR off-comfort fallback.",
                 }
             )
         else:
@@ -858,8 +1230,11 @@ def analyze_fearless_draft(
             }
         )
     else:
-        # Cut off their Jungle/Support engage engine
-        jgl_sup_bans = [b for b in ban_candidates if b["role"] in ("JGL", "SUP")]
+        # Cut off their Jungle/Support engage engine (preferring a target not already featured in Recipe 2)
+        already_featured = {t["id"] for dp in denial_playbook for t in dp.get("targets", [])}
+        jgl_sup_bans = [b for b in ban_candidates if b["role"] in ("JGL", "SUP") and b["id"] not in already_featured]
+        if not jgl_sup_bans:
+            jgl_sup_bans = [b for b in ban_candidates if b["role"] in ("JGL", "SUP")]
         jb = jgl_sup_bans[0] if jgl_sup_bans else ban_candidates[min(1, len(ban_candidates) - 1)]
         denial_playbook.append(
             {
@@ -1075,7 +1450,10 @@ def analyze_fearless_draft(
         c9_player = c9_r.get("player", f"C9 {role}")
         role_pool = list(c9_r.get("picks", []))
         known_ids = {p["id"] for p in role_pool}
-        for c in sorted(all_champs, key=lambda x: x.get("global_wr", 0.5), reverse=True):
+        for c in sorted(
+            all_champs,
+            key=lambda x: (x["roles"][0] != role, -x.get("global_wr", 0.51), x["id"]),
+        ):
             if role in c["roles"] and c["id"] not in known_ids:
                 role_pool.append({"id": c["id"], "games": 2, "wr": c.get("global_wr", 0.51), "tier": "B"})
 
@@ -1160,15 +1538,27 @@ def analyze_fearless_draft(
     for b_cid in c9_own_bans_list[:5]:
         if b_cid in champ_map:
             b_ch = champ_map[b_cid]
+            threat_info = opp_threat_lookup.get(b_cid)
+            locked_ban_wr = (
+                threat_info[2]
+                if threat_info
+                else round(b_ch.get("global_wr", 0.52) * 100)
+            )
+            locked_ban_role = threat_info[0] if threat_info else b_ch["roles"][0]
+            locked_ban_reason = (
+                f"Banned ({threat_info[1]} {locked_ban_wr}% WR)"
+                if threat_info
+                else "Banned"
+            )
             whole_ban_line.append(
                 {
                     "id": b_cid,
                     "name": b_ch["name"],
-                    "role": b_ch["roles"][0],
+                    "role": locked_ban_role,
                     "icon": b_ch.get("icon", champ_icon_url(b_cid)),
-                    "wr_pct": round(b_ch.get("global_wr", 0.52) * 100),
+                    "wr_pct": locked_ban_wr,
                     "locked": True,
-                    "reason": "Banned",
+                    "reason": locked_ban_reason,
                 }
             )
             used_ban_ids.add(b_cid)
@@ -1292,7 +1682,12 @@ def analyze_fearless_draft(
     elif turn_info["actor"] == "OPPONENT" and opponent_ai_move:
         om = opponent_ai_move
         o_ch = champ_map[om["champ_id"]]
-        o_wr = round(o_ch.get("global_wr", 0.52) * 100)
+        if om["action"] == "PICK" and om["champ_id"] in opp_threat_lookup:
+            o_wr = opp_threat_lookup[om["champ_id"]][2]
+        elif om["action"] == "BAN" and om["champ_id"] in c9_comfort_lookup:
+            o_wr = round(c9_comfort_lookup[om["champ_id"]][1] * 100)
+        else:
+            o_wr = round(o_ch.get("global_wr", 0.52) * 100)
         opp_card = {
             "id": om["champ_id"],
             "name": om["name"],
@@ -1340,12 +1735,14 @@ def analyze_fearless_draft(
             post_summary.append(f"Denial Success: Forced {', '.join(pinched_roles[:2])} off high-WR S/A comfort picks.")
         else:
             post_summary.append("Comfort Clash: Execute early river vision around top-WR lanes.")
+        fmt_label = "BO3" if total_matches == 3 else "BO5"
+        new_locks_n = 5 if is_soft else 10
         if current_game_num < total_matches:
             post_summary.append(
-                f"Next {series_format.upper()} Step: Advance to Match {current_game_num + 1} (+10 new Fearless locks)."
+                f"Next {fmt_label} Step: Advance to Match {current_game_num + 1} (+{new_locks_n} new Fearless locks)."
             )
         else:
-            post_summary.append(f"{series_format.upper()} Decider Ready: Print stage card for final coach walkout.")
+            post_summary.append(f"{fmt_label} Decider Ready: Print stage card for final coach walkout.")
 
     c9_picks_set = set(c9_picks_list)
     opp_picks_set = set(opp_picks_list)
@@ -1360,6 +1757,8 @@ def analyze_fearless_draft(
         "total_matches": total_matches,
         "opponent_name": opp_name,
         "game_number": current_game_num,
+        "effective_previous_games": trimmed_prev_games,
+        "valid_draft_actions": valid_draft_actions,
         "c9_side": c9_side_up,
         "opp_side": opp_side_up,
         "projected_c9_wr": projected_c9_wr,
@@ -1505,6 +1904,7 @@ def _simulate_single_match(
     opp_picked = [s["champ_id"] for s in final_st["opp_slots"] if s.get("champ_id")]
     c9_bans = final_st["blue_bans"] if final_st["c9_side"] == "BLUE" else final_st["red_bans"]
     opp_bans = final_st["red_bans"] if final_st["c9_side"] == "BLUE" else final_st["blue_bans"]
+    c9_ban_ids = [b["id"] for b in c9_bans]
     all_ban_ids = [b["id"] for b in (final_st["blue_bans"] + final_st["red_bans"])]
 
     return {
@@ -1516,11 +1916,12 @@ def _simulate_single_match(
         "projected_c9_wr": final_st["projected_c9_wr"],
         "wr_delta": final_st["wr_delta"],
         "draft_actions": actions,
-        "previous_games_before": list(previous_games),
+        "previous_games_before": list(final_st["effective_previous_games"]),
         "history_entry": {
             "game": final_st["game_number"],
             "c9_picks": c9_picked,
             "opp_picks": opp_picked,
+            "c9_bans": c9_ban_ids,
             "bans": all_ban_ids,
         },
         "c9_slots": final_st["c9_slots"],
@@ -1556,7 +1957,7 @@ def auto_simulate_draft_scope(
     if scope_up == "CURRENT":
         eff_format = "BO3" if str(series_format).upper() == "BO3" else "BO5"
         max_prev = 2 if eff_format == "BO3" else 4
-        prev_list = list(previous_games or [])[:max_prev]
+        prev_list = _sanitize_previous_games(previous_games)[:max_prev]
         match_rec = _simulate_single_match(
             opponent_id=opponent_id,
             previous_games=prev_list,

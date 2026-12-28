@@ -10,9 +10,9 @@ How JetBrains tooling and AI coding agents helped us turn 728 pro League of Lege
 
 ## How We Split Work Between Human & AI Agents
 
-- **Human Product & Coaching Direction**: Defined the real stage workflow for Cloud9 coaches — Cloud9 Sky Blue & White tablet HUD, `Hide Locked` ON by default, top-right `Hard / Soft Fearless` switch, 1 single decisive `Best Move` card, and live sync between `AI Suggestion` and the `Bo3 / Bo5 Plan`.
-- **AI Agent Backend Engineering**: Built the zero-dependency Python 3.14 in-memory `.jsonl.zst` streamer (`engine/stl_loader.py`), the 20-turn pro draft state machine (`engine/fearless_engine.py`), and the non-overlapping Bo3/Bo5 series planner.
-- **AI Agent Test & Edge-Case Auditing**: Wrote 14 deterministic unit tests (`tests/test_riftbrief.py`) covering Hard vs Soft Fearless lock counts, mid-draft `Undo` in Auto-AI mode, stolen/banned pick re-planning, 5-game step-by-step `Best Move` + `AI Suggestion` invariants, and 100-turn Bo5 full-series integrity.
+- **Human Product & Coaching Direction**: Defined the real stage workflow for Cloud9 coaches — Cloud9 Sky Blue (`#00AEEF`) and Pure White (`#FFFFFF`) accents on a dark tactical stage HUD, `Hide Locked` ON by default, top-right `Hard / Soft Fearless` switch, 1 single decisive `Best Move` card, and live sync between `AI Suggestion` and the `Bo3 / Bo5 Plan`.
+- **AI Agent Backend Engineering**: Built the zero-dependency Python 3.14 in-memory `.jsonl.zst` streamer (`engine/stl_loader.py`, with `zstandard` fallback on Python `<= 3.13`), the 20-turn pro draft state machine (`engine/fearless_engine.py`), and the non-overlapping Bo3/Bo5 series planner.
+- **AI Agent Test & Edge-Case Auditing**: Wrote 19 deterministic unit tests (`tests/test_riftbrief.py`) covering Hard vs Soft Fearless lock counts, Soft-to-Hard mid-draft lock enforcement, unplayed `G1–G5` tab sync, mid-draft `Undo` in Auto-AI mode, stolen/banned pick re-planning, 5-game step-by-step `Best Move` + `AI Suggestion` invariants, and 100-turn Bo5 full-series integrity.
 
 ## Real Bugs Caught & Fixed Through Our AI + Test Loop
 

@@ -132,6 +132,24 @@ class RiftBriefHandler(BaseHTTPRequestHandler):
             self._send_json(GRID.fetch_recent_lol_series(limit=5))
             return
 
+        if path == "/favicon.ico":
+            svg_icon = (
+                b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">'
+                b'<rect width="36" height="36" rx="8" fill="#00AEEF"/>'
+                b'<circle cx="18" cy="13" r="6" fill="none" stroke="#FFFFFF" stroke-width="3"/>'
+                b'<circle cx="11.5" cy="20.5" r="5.3" fill="none" stroke="#FFFFFF" stroke-width="3"/>'
+                b'<circle cx="24.5" cy="20.5" r="5.3" fill="none" stroke="#FFFFFF" stroke-width="3"/>'
+                b'<path d="M11.5 25.8H23.5" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>'
+                b'</svg>'
+            )
+            self.send_response(200)
+            self.send_header("Content-Type", "image/svg+xml")
+            self.send_header("Content-Length", str(len(svg_icon)))
+            self.send_header("Cache-Control", "public, max-age=86400")
+            self.end_headers()
+            self.wfile.write(svg_icon)
+            return
+
         rel = "index.html" if path in ("/", "") else path.lstrip("/")
         target = (STATIC_DIR / rel).resolve()
         if not target.is_relative_to(STATIC_DIR) or not target.is_file():
@@ -174,6 +192,7 @@ class RiftBriefHandler(BaseHTTPRequestHandler):
                 series_format=str(body.get("series_format", "BO5")),
                 fearless_mode=str(body.get("fearless_mode", "HARD")),
                 corpus=CORPUS,
+                game_number=body.get("game_number"),
             )
             self._send_json(result)
             return

@@ -5,11 +5,14 @@ without writing any derived files to disk, strictly respecting the GRID license.
 """
 
 import csv
+import io
 import json
 import os
+import sys
 from collections import Counter, defaultdict
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Set, Tuple
 
 try:
     from compression import zstd as _zstd  # Python 3.14+ built-in
@@ -18,6 +21,23 @@ except ImportError:  # pragma: no cover
         import zstandard as _zstd  # type: ignore
     except ImportError:
         _zstd = None
+
+
+@contextmanager
+def _open_zst_text(zst_path: Path) -> Iterator[Any]:
+    """Open a `.jsonl.zst` file as UTF-8 text on Python 3.14 (`compression.zstd`) or `<= 3.13` (`zstandard`)."""
+    if _zstd is None:
+        raise RuntimeError("zstd backend unavailable")
+    open_fn = getattr(_zstd, "open", None)
+    if callable(open_fn):
+        with open_fn(zst_path, "rt", encoding="utf-8") as fh:
+            yield fh
+        return
+    with open(zst_path, "rb") as raw_fh:
+        dctx = _zstd.ZstdDecompressor()
+        with dctx.stream_reader(raw_fh) as reader:
+            with io.TextIOWrapper(reader, encoding="utf-8") as text_fh:
+                yield text_fh
 
 from engine.ddragon_map import champ_icon_url, champ_splash_url
 from engine.pro_dataset import ROLES
@@ -100,12 +120,24 @@ class StlGridCorpus:
     def __init__(self, data_dir: Optional[Path] = None):
         default_dir = Path(__file__).resolve().parent.parent.parent / "stl-hackathon-2026-grid-starter"
         env_dir = os.environ.get("STL_DATA_DIR", "").strip()
-        self.data_dir = Path(env_dir).expanduser().resolve() if env_dir else default_dir
-        self.available = (
-            _zstd is not None
-            and (self.data_dir / "meta" / "games.csv").is_file()
+        if data_dir is not None:
+            self.data_dir = Path(data_dir).expanduser().resolve()
+        elif env_dir:
+            self.data_dir = Path(env_dir).expanduser().resolve()
+        else:
+            self.data_dir = default_dir
+        has_corpus_files = (
+            (self.data_dir / "meta" / "games.csv").is_file()
             and (self.data_dir / "lol" / "series.csv").is_file()
         )
+        if has_corpus_files and _zstd is None:
+            print(
+                f"[RiftBrief] Warning: Found GRID dataset at {self.data_dir}, "
+                "but Python < 3.14 lacks built-in 'compression.zstd' and 'zstandard' is not installed. "
+                "Run 'pip install zstandard' to enable full GRID streaming (falling back to built-in pro snapshot).",
+                file=sys.stderr,
+            )
+        self.available = bool(_zstd is not None and has_corpus_files)
         self.teams: Dict[str, Dict[str, Any]] = {}
         self.champions: List[Dict[str, Any]] = []
         self.champ_by_slug: Dict[str, Dict[str, Any]] = {}
@@ -358,7 +390,52 @@ class StlGridCorpus:
                         "tier": tier,
                     }
                 )
-            picks.sort(key=lambda x: (0 if x["tier"] == "S" else (1 if x["tier"] == "A" else 2), -x["games"], -x["wr"]))
+            picks.sort(
+                key=lambda x: (
+                    0 if x["tier"] == "S" else (1 if x["tier"] == "A" else 2),
+                    -x["games"],
+                    -x["wr"],
+                    -self.champ_by_slug[x["id"]].get("global_wr", 0.5),
+                )
+            )
+            sa_now = sum(1 for p in picks if p["tier"] in ("S", "A"))
+            if sa_now < 3:
+                for p in picks:
+                    if p["tier"] == "B":
+                        p["tier"] = "A"
+                        sa_now += 1
+                        if sa_now >= 3:
+                            break
+            if len(picks) < 4 or sa_now < 3:
+                seen_slugs = {p["id"] for p in picks}
+                role_priors = sorted(
+                    (c for c in self.champions if c["roles"][0] == role and c["id"] not in seen_slugs),
+                    key=lambda c: (-c.get("pro_games", 0), -c.get("global_wr", 0.5)),
+                )
+                for c in role_priors:
+                    if len(picks) >= 4 and sa_now >= 3:
+                        break
+                    tier_add = "A" if sa_now < 3 else "B"
+                    if tier_add == "A":
+                        sa_now += 1
+                    picks.append(
+                        {
+                            "id": c["id"],
+                            "name": c["name"],
+                            "games": 1,
+                            "wins": 0,
+                            "wr": round(c.get("global_wr", 0.5), 3),
+                            "tier": tier_add,
+                        }
+                    )
+            picks.sort(
+                key=lambda x: (
+                    0 if x["tier"] == "S" else (1 if x["tier"] == "A" else 2),
+                    -x["games"],
+                    -x["wr"],
+                    -self.champ_by_slug[x["id"]].get("global_wr", 0.5),
+                )
+            )
             b_tier = [p for p in picks if p["tier"] == "B"]
             drop_wr = (
                 sum(p["wins"] for p in b_tier) / max(1, sum(p["games"] for p in b_tier))
@@ -388,7 +465,7 @@ class StlGridCorpus:
         # Handle two-session files (e.g., 2885343 where session 1 is valid and session 2 is fragment)
         best_state: Optional[Dict[str, Any]] = None
         last_full_line: Optional[str] = None
-        with _zstd.open(zst_path, "rt", encoding="utf-8") as f:
+        with _open_zst_text(zst_path) as f:
             for line in f:
                 if '"grid-started-feed"' in line and last_full_line is not None:
                     cand = self._extract_state_from_line(last_full_line)
@@ -421,14 +498,17 @@ class StlGridCorpus:
         games = self.games_by_series.get(series_id, [])
         state = self._scan_series_final_state(series_id)
         bans_by_gnum: Dict[int, List[str]] = defaultdict(list)
+        bans_by_gnum_drafter: Dict[int, List[Tuple[str, str]]] = defaultdict(list)
         if state:
             for idx, g in enumerate(state.get("games", []), start=1):
                 for da in g.get("draftActions") or []:
                     if da.get("type") == "ban":
                         cname = ((da.get("draftable") or {}).get("name") or "").strip()
+                        drafter_id = str((da.get("drafter") or {}).get("id") or "")
                         slug = slugify_champ(cname)
                         if slug in self.champ_by_slug:
                             bans_by_gnum[idx].append(slug)
+                            bans_by_gnum_drafter[idx].append((drafter_id, slug))
 
         history = []
         for g in games:
@@ -452,6 +532,11 @@ class StlGridCorpus:
                 else:
                     c9_side_picks.append(slug)
             winner_name = g["team1_name"] if g["winner_team_id"] == g["team1_id"] else g["team2_name"]
+            c9_side_bans = [
+                slug
+                for drafter_id, slug in bans_by_gnum_drafter.get(gnum, [])
+                if drafter_id and drafter_id != str(eff_opp_id)
+            ]
             history.append(
                 {
                     "game": gnum,
@@ -459,6 +544,7 @@ class StlGridCorpus:
                     "winner": winner_name,
                     "c9_picks": c9_side_picks,
                     "opp_picks": opp_side_picks,
+                    "c9_bans": c9_side_bans,
                     "bans": bans_by_gnum.get(gnum, []),
                 }
             )
