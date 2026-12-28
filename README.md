@@ -1,40 +1,36 @@
-# RiftBrief — Cloud9 Kia LoL Macro Scout & Bo5 Fearless Draft
+# Cloud9 RiftBrief — Fearless Draft Organizer (Blueprint B)
 
-1-page war room for **Cloud9 Kia** League of Legends coaches. Streams the official 745-series **Sky's The Limit 2026 GRID LoL** `.jsonl.zst` corpus in memory and turns raw telemetry into short, stage-ready bullet points.
+Visual **Bo3 & Bo5 Fearless Draft Organizer** built in Cloud9's Blue & White palette for **Cloud9 Kia** League of Legends coaching staff. Powered by **728 official 2025–2026 GRID LoL pro series** (`142 Cloud9 Kia games`, `155 HD champion portraits`).
 
 ## What It Solves
-- **Replaces 12-tab spreadsheets on stage**: coaches only get 30 seconds per pick/ban.
-- **Built for Bo5 Fearless Draft**: locks up to 40 played champions across Games 1–5 automatically.
-- **Real Player-Pool Pinch Radar**: flags when 1 ban leaves an opponent starter with zero S/A comfort picks.
-- **Never loses scrim progress**: auto-saves series state to URL + local storage and prints a 1-page stage card.
+- **Tracks Bo3 & Bo5 Fearless Lockouts Automatically**: once a champion is played, neither team can pick it again for the rest of the series (`🔒 G1` .. `🔒 G4`).
+- **Highest Win-Rate Picks & Bans First**: ranks every legal move by smoothed GRID pro win rate + player comfort.
+- **Blocks Opponent Comfort Pools**: highlights 1-ban role pinches (`Pool: 1 Left!`) and `Steal` picks that save bans.
+- **Non-Overlapping 3-Game (Bo3) & 5-Game (Bo5) Plans**: maps out complete multi-game pick/ban allocations with zero duplicate champions.
 
-## Core Features
-- **4-Bullet Opponent Macro & Draft Brief**: streams `.jsonl.zst` feeds (`slayVoidGrub`, `slayDragon`, `slayRiftHerald`, `slayBaron`, turret plates, `draftActions`) across 728 valid 2025–2026 pro series (`142 Cloud9 Kia games`).
-- **1-Click Real Series Replay**: step through real 2026 LCS Bo3/Bo5 series (e.g., `Team Liquid Alienware vs Cloud9 Kia`, `LYON vs Cloud9 Kia` on Patch 16.17) game by game.
-- **Next 3 Bans & Next 4 Cloud9 Kia Picks**: role-aware comfort (`Thanatos`, `Blaber`, `Loki`, `Tactical`, `Vulcan`), counter/synergy, and frontline/AP balance in 1-line bullets.
-- **30-Second Stage Clock + 1-Click Print Card**: drill real draft pressure or print an A4 clipboard sheet between Bo5 games.
-- **Zero Dependencies**: runs out of the box on Python 3.14 standard library (`compression.zstd`).
+## Core Views
+- **1. Best Pick / Ban Now**: 3 large 1-click recommendation cards + automatic Opponent AI replies.
+- **2. Highest Win-Rate & Block Opponent**: top win-rate threats, priority Cloud9 picks, and 3 ways to starve opponent comfort pools.
+- **3. Multi-Game Plan (Bo3 / Bo5)**: side-by-side Game 1–3 or Game 1–5 pick/ban allocations.
+- **📖 Built-In Reference Guide**: plain-English explanation of Fearless Draft rules, pool pinches, and badge meanings right at the bottom of the screen.
 
 ## Quick Start
-1. Clone the official hackathon data repo **next to** (never inside) this repository:
+1. Clone the official hackathon dataset **next to** (never inside) this repository:
    ```bash
    git clone --filter=blob:none --sparse https://github.com/cloud9esports/stl-hackathon-2026-grid-starter.git ../stl-hackathon-2026-grid-starter
    cd ../stl-hackathon-2026-grid-starter && git sparse-checkout set meta lol
    ```
-   *(If `STL_DATA_DIR` is absent, RiftBrief automatically falls back to a built-in snapshot so judges can still preview the UI.)*
-2. Run automated tests:
+   *(Falls back automatically to a built-in snapshot if `STL_DATA_DIR` is not present.)*
+2. Run unit tests:
    ```bash
    python3 -m unittest discover -s tests -v
    ```
-3. Launch the Coach War Room:
+3. Launch the Draft Organizer:
    ```bash
    python3 server.py --port 8788
    ```
    Open `http://127.0.0.1:8788`.
 
-## JetBrains Tooling
-- Configured with `.idea/` run configurations for **PyCharm / IntelliJ IDEA** and `.junie/guidelines.md` for **JetBrains Junie**.
-- See `AI_SHOWCASE.md` for our AI-powered development workflow.
-
-## License
-- Code licensed under MIT (`LICENSE`). Official GRID match data remains external under `STL_DATA_DIR` and is never committed or redistributed.
+## JetBrains Tooling & License
+- Includes `.idea/` run configuration and `.junie/guidelines.md` (see `AI_SHOWCASE.md`).
+- MIT License (`LICENSE`). Official GRID match files remain external under `STL_DATA_DIR` and are never committed.

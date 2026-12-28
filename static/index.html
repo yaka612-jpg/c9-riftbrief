@@ -3,643 +3,767 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RiftBrief — Cloud9 Kia Bo3/Bo5 Fearless Draft & Win-Rate Advisor</title>
+  <title>RiftBrief — Cloud9 Fearless Draft Organizer (Blueprint B)</title>
   <style>
     :root {
-      --bg-deep: #040811;
-      --bg-mid: #091324;
-      --panel: rgba(12, 22, 39, 0.9);
-      --panel-alt: rgba(17, 31, 54, 0.92);
-      --border: rgba(56, 97, 150, 0.36);
-      --gold: #c8aa6e;
-      --gold-bright: #f0e6d2;
-      --blue: #00aeef;
-      --red: #ff4666;
-      --green: #2ee59d;
-      --amber: #ffb547;
-      --text: #eef5ff;
-      --muted: #8aa4c5;
+      /* Official Cloud9 Sky Blue + Pure Cloud White + Deep Navy Palette */
+      --c9-blue: #00aeef;
+      --c9-blue-light: #5fd3ff;
+      --c9-blue-dark: #0077b5;
+      --c9-blue-soft: rgba(0, 174, 239, 0.14);
+      --c9-blue-border: rgba(0, 174, 239, 0.42);
+
+      --bg-navy: #071322;
+      --bg-surface: #0d1e33;
+      --bg-card: #122842;
+      --bg-card-hover: #173354;
+      --border-subtle: #203e63;
+
+      --white: #ffffff;
+      --text-main: #f2f8ff;
+      --text-secondary: #b6d0ea;
+      --text-muted: #7fa2c4;
+
+      --opp-accent: #f25f76;
+      --opp-soft: rgba(242, 95, 118, 0.14);
+      --opp-border: rgba(242, 95, 118, 0.42);
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
       background:
-        radial-gradient(circle at 10% 15%, rgba(0, 174, 239, 0.15), transparent 36%),
-        radial-gradient(circle at 90% 15%, rgba(255, 70, 102, 0.14), transparent 36%),
-        linear-gradient(180deg, var(--bg-mid) 0%, var(--bg-deep) 100%);
-      color: var(--text);
+        radial-gradient(circle at 15% 0%, rgba(0, 174, 239, 0.20), transparent 42%),
+        linear-gradient(180deg, #09182b 0%, var(--bg-navy) 100%);
+      color: var(--text-main);
       min-height: 100vh;
-      padding: 11px 15px 24px;
-      overflow-x: hidden;
+      padding: 14px 20px 32px;
+      line-height: 1.45;
     }
 
-    /* Top Broadcast Header */
+    /* Top Cloud9 Header */
     .topbar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 9px 14px;
-      margin-bottom: 9px;
-      backdrop-filter: blur(12px);
+      gap: 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--c9-blue-border);
+      border-radius: 14px;
+      padding: 12px 18px;
+      margin-bottom: 12px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .c9-crest {
-      background: linear-gradient(135deg, #00c6ff, #0072ff);
-      color: #fff;
-      font-weight: 900;
-      font-size: 11.5px;
-      letter-spacing: 0.8px;
-      padding: 6px 10px;
-      border-radius: 8px;
-      box-shadow: 0 0 16px rgba(0, 174, 239, 0.38);
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .c9-logo-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+      background: var(--c9-blue);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 16px rgba(0, 174, 239, 0.45);
+      flex-shrink: 0;
     }
-    .brand-title { font-size: 15.5px; font-weight: 800; }
-    .brand-sub { font-size: 11px; color: var(--muted); }
+    .brand-title { font-size: 18px; font-weight: 800; color: var(--white); letter-spacing: 0.2px; }
+    .brand-sub { font-size: 12.5px; color: var(--text-secondary); }
 
-    .series-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .fmt-switch {
+    .series-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pill-group {
       display: inline-flex;
-      background: #060d1a;
-      border: 1px solid var(--border);
-      border-radius: 8px;
+      background: var(--bg-navy);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
       padding: 3px;
       gap: 3px;
     }
-    .fmt-btn {
+    .pill-btn {
       background: transparent;
-      color: var(--muted);
+      color: var(--text-secondary);
       border: none;
-      padding: 5px 10px;
-      border-radius: 6px;
-      font-size: 11.5px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .fmt-btn.active {
-      background: var(--blue);
-      color: #03101c;
-    }
-
-    .bo5-tabs {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      background: rgba(5, 11, 22, 0.75);
-      padding: 3px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-    }
-    .g-tab {
-      background: transparent;
-      color: var(--muted);
-      border: none;
-      padding: 5px 10px;
-      border-radius: 6px;
-      font-size: 11.5px;
+      padding: 6px 13px;
+      border-radius: 7px;
+      font-size: 12.5px;
       font-weight: 700;
       cursor: pointer;
+      transition: all 0.15s ease;
     }
-    .g-tab:hover { color: #fff; background: rgba(255,255,255,0.06); }
-    .g-tab.active {
-      background: linear-gradient(135deg, rgba(200, 170, 110, 0.3), rgba(200, 170, 110, 0.1));
-      color: var(--gold-bright);
-      border: 1px solid rgba(200, 170, 110, 0.6);
+    .pill-btn:hover { color: var(--white); }
+    .pill-btn.active {
+      background: var(--c9-blue);
+      color: var(--white);
+      box-shadow: 0 2px 10px rgba(0, 174, 239, 0.35);
     }
 
-    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     select, input, .btn {
-      background: #0b1526;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 12px;
+      background: var(--bg-card);
+      color: var(--white);
+      border: 1px solid var(--border-subtle);
+      border-radius: 9px;
+      padding: 7px 12px;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
+      transition: all 0.15s ease;
     }
-    select:hover, .btn:hover { border-color: var(--blue); }
-    .btn.gold {
-      background: linear-gradient(135deg, #d4b67a, #a68546);
-      color: #090d14;
-      border-color: #e6cb92;
+    select:hover, .btn:hover { border-color: var(--c9-blue); background: var(--bg-card-hover); }
+    .btn.c9-primary {
+      background: var(--c9-blue);
+      color: var(--white);
+      border-color: var(--c9-blue-light);
       font-weight: 800;
     }
-    .btn.cyan {
-      background: linear-gradient(135deg, #00c6ff, #0088cc);
-      color: #03101c;
-      border-color: #38d2ff;
-      font-weight: 800;
-    }
-    .btn.toggle-on {
-      background: rgba(46, 229, 157, 0.14);
-      border-color: rgba(46, 229, 157, 0.55);
-      color: var(--green);
+    .btn.c9-primary:hover { background: #14baff; }
+    .btn.c9-outline {
+      background: var(--c9-blue-soft);
+      color: var(--c9-blue-light);
+      border-color: var(--c9-blue-border);
+      font-weight: 700;
     }
 
-    /* Turn & Live Win-Rate Banner */
-    .turn-banner {
+    /* Clean Status & Win-Rate Bar */
+    .status-bar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding: 9px 15px;
-      border-radius: 11px;
-      margin-bottom: 11px;
-      border: 1px solid var(--border);
-      background: linear-gradient(90deg, rgba(0, 174, 239, 0.18), rgba(12, 22, 39, 0.94) 60%);
+      gap: 14px;
+      padding: 12px 18px;
+      border-radius: 13px;
+      margin-bottom: 14px;
+      background: linear-gradient(90deg, rgba(0, 174, 239, 0.22) 0%, var(--bg-surface) 65%);
+      border: 1px solid var(--c9-blue-border);
     }
-    .turn-banner.opp-turn {
-      background: linear-gradient(90deg, rgba(255, 70, 102, 0.2), rgba(12, 22, 39, 0.94) 60%);
-      border-color: rgba(255, 70, 102, 0.5);
+    .status-bar.opp-turn {
+      background: linear-gradient(90deg, rgba(242, 95, 118, 0.20) 0%, var(--bg-surface) 65%);
+      border-color: var(--opp-border);
     }
-    .turn-banner.ban-turn { border-color: rgba(255, 181, 71, 0.55); }
-    .turn-banner.done-turn {
-      background: linear-gradient(90deg, rgba(46, 229, 157, 0.18), rgba(12, 22, 39, 0.94) 65%);
-      border-color: rgba(46, 229, 157, 0.55);
+    .turn-left { display: flex; align-items: center; gap: 12px; }
+    .turn-dot {
+      width: 12px; height: 12px; border-radius: 50%;
+      background: var(--c9-blue);
+      box-shadow: 0 0 12px var(--c9-blue);
+      flex-shrink: 0;
     }
-    .turn-main { display: flex; align-items: center; gap: 11px; }
-    .pulse-dot {
-      width: 10px; height: 10px; border-radius: 50%;
-      background: var(--blue); box-shadow: 0 0 12px var(--blue);
-      animation: pulse 1.3s infinite;
-    }
-    .opp-turn .pulse-dot { background: var(--red); box-shadow: 0 0 12px var(--red); }
-    .done-turn .pulse-dot { background: var(--green); box-shadow: 0 0 12px var(--green); animation: none; }
-    @keyframes pulse {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.35); opacity: 0.65; }
-    }
-    .turn-headline { font-size: 14px; font-weight: 800; }
-    .turn-phase { font-size: 11.5px; color: var(--muted); }
+    .opp-turn .turn-dot { background: var(--opp-accent); box-shadow: 0 0 12px var(--opp-accent); }
+    .turn-title { font-size: 16px; font-weight: 800; color: var(--white); }
+    .turn-desc { font-size: 13px; color: var(--text-secondary); }
 
-    .wr-meter-box {
+    .wr-widget {
       display: flex;
       align-items: center;
-      gap: 12px;
-      background: rgba(5, 11, 22, 0.72);
-      border: 1px solid rgba(46, 229, 157, 0.35);
-      padding: 6px 12px;
-      border-radius: 9px;
+      gap: 14px;
+      background: var(--bg-navy);
+      border: 1px solid var(--c9-blue-border);
+      padding: 8px 15px;
+      border-radius: 10px;
     }
-    .wr-label { font-size: 11px; color: var(--muted); font-weight: 700; }
-    .wr-val { font-size: 15px; font-weight: 900; color: var(--green); }
-    .wr-bar {
-      width: 110px; height: 7px; border-radius: 99px;
-      background: rgba(255, 70, 102, 0.45);
+    .wr-caption { font-size: 11px; font-weight: 700; color: var(--text-secondary); letter-spacing: 0.4px; }
+    .wr-number { font-size: 17px; font-weight: 900; color: var(--c9-blue-light); }
+    .wr-track {
+      width: 130px; height: 9px; border-radius: 99px;
+      background: rgba(242, 95, 118, 0.35);
       overflow: hidden;
     }
     .wr-fill {
       height: 100%;
-      background: linear-gradient(90deg, var(--blue), var(--green));
+      background: linear-gradient(90deg, var(--c9-blue-dark), var(--c9-blue-light));
       transition: width 0.3s ease;
     }
-    .pips { display: flex; gap: 3px; align-items: center; }
-    .pip { width: 10px; height: 5px; border-radius: 3px; background: rgba(255,255,255,0.12); }
-    .pip.done-b { background: var(--blue); }
-    .pip.done-r { background: var(--red); }
-    .pip.now { background: var(--gold-bright); height: 7px; box-shadow: 0 0 8px var(--gold); }
 
-    /* 3-Column Arena */
+    /* 3-Column Stage Layout */
     .arena {
       display: grid;
-      grid-template-columns: 268px 1fr 268px;
-      gap: 13px;
+      grid-template-columns: 280px 1fr 280px;
+      gap: 16px;
       align-items: start;
     }
-    @media (max-width: 1180px) { .arena { grid-template-columns: 235px 1fr 235px; } }
-    @media (max-width: 960px) { .arena { grid-template-columns: 1fr; } }
+    @media (max-width: 1200px) { .arena { grid-template-columns: 245px 1fr 245px; } }
+    @media (max-width: 980px) { .arena { grid-template-columns: 1fr; } }
 
-    /* Team Towers */
+    /* Team Columns */
     .tower {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 13px;
-      padding: 11px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 14px;
     }
-    .tower.blue-tower { border-top: 3px solid var(--blue); }
-    .tower.red-tower { border-top: 3px solid var(--red); }
-    .tower-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .side-tag { font-size: 10.5px; font-weight: 800; padding: 3px 7px; border-radius: 5px; }
-    .blue-tower .side-tag { background: rgba(0, 174, 239, 0.18); color: #5cd3ff; }
-    .red-tower .side-tag { background: rgba(255, 70, 102, 0.18); color: #ff859a; }
-    .team-label { font-size: 13.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px; }
+    .tower.c9-side-col { border-top: 4px solid var(--c9-blue); }
+    .tower.opp-side-col { border-top: 4px solid var(--opp-accent); }
 
+    .tower-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .side-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 6px;
+      letter-spacing: 0.5px;
+    }
+    .c9-side-col .side-pill { background: var(--c9-blue-soft); color: var(--c9-blue-light); }
+    .opp-side-col .side-pill { background: var(--opp-soft); color: #ff98a8; }
+    .team-name { font-size: 15px; font-weight: 800; color: var(--white); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 165px; }
+
+    .ban-label { font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 5px; }
     .ban-row {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
-      gap: 5px;
-      margin-bottom: 10px;
-      padding-bottom: 9px;
-      border-bottom: 1px solid rgba(255,255,255,0.07);
+      gap: 6px;
+      margin-bottom: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle);
     }
     .ban-slot {
       aspect-ratio: 1 / 1;
-      border-radius: 7px;
-      background: #081120;
-      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 8px;
+      background: var(--bg-navy);
+      border: 1px solid var(--border-subtle);
       position: relative;
       overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
     }
-    .ban-slot img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(75%) brightness(0.75); }
+    .ban-slot img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(80%) brightness(0.72); }
     .ban-slot.filled::after {
       content: "✕";
       position: absolute; bottom: 2px; right: 2px;
-      font-size: 9px; font-weight: 900; color: #fff;
-      background: rgba(255, 55, 85, 0.9);
-      width: 14px; height: 14px; border-radius: 3px;
+      font-size: 10px; font-weight: 900; color: var(--white);
+      background: var(--opp-accent);
+      width: 15px; height: 15px; border-radius: 4px;
       display: flex; align-items: center; justify-content: center;
     }
-    .ban-empty { font-size: 10px; color: rgba(255,255,255,0.18); font-weight: 700; }
+    .ban-empty { font-size: 10px; color: var(--text-muted); opacity: 0.45; font-weight: 700; }
 
-    .player-slots { display: flex; flex-direction: column; gap: 7px; }
+    .player-slots { display: flex; flex-direction: column; gap: 9px; }
     .p-slot {
       position: relative;
-      height: 80px;
-      border-radius: 10px;
-      border: 1px solid rgba(255,255,255,0.1);
-      background: #091324;
+      height: 84px;
+      border-radius: 11px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
       overflow: hidden;
       display: flex;
       align-items: center;
-      padding: 7px 9px;
-      gap: 9px;
+      padding: 9px 11px;
+      gap: 11px;
     }
     .p-slot .splash-bg {
       position: absolute; inset: 0;
       background-size: cover; background-position: center 20%;
-      opacity: 0.34; z-index: 0;
+      opacity: 0.28; z-index: 0;
     }
     .p-slot::before {
       content: ""; position: absolute; inset: 0;
-      background: linear-gradient(90deg, rgba(6, 12, 24, 0.92) 15%, rgba(6, 12, 24, 0.52) 100%);
+      background: linear-gradient(90deg, rgba(10, 22, 38, 0.94) 20%, rgba(10, 22, 38, 0.62) 100%);
       z-index: 1;
     }
-    .blue-tower .p-slot.picked { border-color: rgba(0, 174, 239, 0.55); }
-    .red-tower .p-slot.picked { border-color: rgba(255, 70, 102, 0.55); }
+    .c9-side-col .p-slot.picked { border-color: var(--c9-blue); }
+    .opp-side-col .p-slot.picked { border-color: var(--opp-accent); }
+
     .p-avatar {
       position: relative; z-index: 2;
-      width: 50px; height: 50px; border-radius: 9px;
-      background: #0e1c33; border: 1.5px solid rgba(200, 170, 110, 0.45);
+      width: 54px; height: 54px; border-radius: 10px;
+      background: var(--bg-navy);
+      border: 2px solid var(--border-subtle);
       flex-shrink: 0; overflow: hidden;
       display: flex; align-items: center; justify-content: center;
-      font-size: 10.5px; font-weight: 800; color: var(--muted);
+      font-size: 11.5px; font-weight: 800; color: var(--c9-blue-light);
     }
+    .c9-side-col .p-slot.picked .p-avatar { border-color: var(--c9-blue); }
+    .opp-side-col .p-slot.picked .p-avatar { border-color: var(--opp-accent); }
     .p-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
     .p-info { position: relative; z-index: 2; flex: 1; min-width: 0; }
     .p-top-line { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
-    .role-badge { font-size: 10px; font-weight: 800; color: var(--gold); }
-    .p-champ { font-size: 13.5px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .p-champ.waiting { color: rgba(255,255,255,0.34); font-weight: 600; font-size: 12px; }
-    .p-handle { font-size: 11px; color: var(--muted); font-weight: 600; }
-    .wr-chip-mini { font-size: 10px; font-weight: 800; color: var(--green); background: rgba(46,229,157,0.14); padding: 1px 6px; border-radius: 99px; }
-    .pinch-pill { font-size: 9.5px; font-weight: 800; padding: 2px 6px; border-radius: 99px; }
-    .pinch-pill.crit { background: rgba(255, 70, 102, 0.24); color: #ff8da1; border: 1px solid rgba(255, 70, 102, 0.6); }
-    .pinch-pill.thin { background: rgba(255, 181, 71, 0.18); color: var(--amber); border: 1px solid rgba(255, 181, 71, 0.45); }
-    .threat-minis { display: flex; gap: 3px; align-items: center; }
-    .threat-minis img { width: 19px; height: 19px; border-radius: 50%; border: 1px solid var(--gold); cursor: pointer; }
+    .role-tag { font-size: 11px; font-weight: 800; color: var(--c9-blue-light); letter-spacing: 0.5px; }
+    .p-champ { font-size: 15px; font-weight: 800; color: var(--white); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .p-champ.waiting { color: var(--text-muted); font-weight: 600; font-size: 13px; }
+    .p-player { font-size: 12.5px; color: var(--text-secondary); font-weight: 600; }
 
-    /* Center Stage */
-    .center-stage { display: flex; flex-direction: column; gap: 11px; min-width: 0; }
-
-    /* Strategic Command Deck (At First: Highest WR + Deny Opponent + Bo3/Bo5 Plan) */
-    .strategy-deck {
-      background: var(--panel);
-      border: 1px solid rgba(0, 174, 239, 0.35);
-      border-radius: 13px;
-      padding: 11px 13px;
+    .badge-mini {
+      font-size: 10.5px; font-weight: 800;
+      padding: 2px 7px; border-radius: 99px;
     }
-    .deck-tabs {
+    .badge-wr { background: var(--c9-blue-soft); color: var(--c9-blue-light); border: 1px solid var(--c9-blue-border); }
+    .badge-pinch { background: var(--opp-soft); color: #ff9aa9; border: 1px solid var(--opp-border); }
+    .threat-minis { display: flex; gap: 4px; align-items: center; }
+    .threat-minis img {
+      width: 22px; height: 22px; border-radius: 50%;
+      border: 1.5px solid var(--c9-blue-light); cursor: pointer;
+    }
+
+    /* Center Column — ONE Unified Strategy & Recommendation Panel + Portrait Grid */
+    .center-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+    .advisor-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--c9-blue-border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .advisor-nav {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 10px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid rgba(255,255,255,0.08);
-    }
-    .deck-tab-group { display: flex; gap: 6px; flex-wrap: wrap; }
-    .d-tab {
-      background: #091324;
-      color: var(--muted);
-      border: 1px solid var(--border);
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 11.5px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .d-tab.active {
-      background: linear-gradient(135deg, rgba(0, 174, 239, 0.24), rgba(0, 174, 239, 0.08));
-      color: #fff;
-      border-color: var(--blue);
-    }
-
-    /* Tab 1: Highest Win-Rate Overview + 3 Denial Cards */
-    .wr-overview-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
       gap: 10px;
-      margin-bottom: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle);
     }
-    @media (max-width: 820px) { .wr-overview-grid { grid-template-columns: 1fr; } }
-    .wr-box {
-      background: var(--panel-alt);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 10px;
-    }
-    .wr-box-title {
-      font-size: 11px;
+    .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-tab {
+      background: var(--bg-navy);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-size: 13px;
       font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      margin-bottom: 7px;
-      display: flex;
-      justify-content: space-between;
-    }
-    .wr-pill-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
-    .wr-hero-pill {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      background: #091323;
-      border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 8px;
-      padding: 5px 7px;
       cursor: pointer;
-      transition: border-color 0.15s ease, transform 0.15s ease;
+      transition: all 0.15s ease;
     }
-    .wr-hero-pill:hover { transform: translateY(-1px); border-color: var(--gold-bright); }
-    .wr-hero-pill img { width: 34px; height: 34px; border-radius: 6px; object-fit: cover; flex-shrink: 0; }
-    .wr-hero-meta { min-width: 0; flex: 1; }
-    .wr-hero-name { font-size: 12px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .wr-hero-pct { font-size: 10.5px; font-weight: 800; }
-    .pct-ban { color: #ff8da1; }
-    .pct-pick { color: var(--green); }
+    .nav-tab:hover { color: var(--white); border-color: var(--c9-blue); }
+    .nav-tab.active {
+      background: var(--c9-blue);
+      color: var(--white);
+      border-color: var(--c9-blue-light);
+    }
 
-    .deny-grid {
+    /* Quick At-First Summary Strip inside Tab 1 */
+    .at-first-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-navy);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 9px 13px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .at-first-bar strong { color: var(--white); }
+
+    /* Top 3 Big Readable Action Cards */
+    .rec-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 820px) { .rec-grid { grid-template-columns: 1fr; } }
+    .rec-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 13px;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .rec-card:hover {
+      transform: translateY(-2px);
+      background: var(--bg-card-hover);
+      border-color: var(--c9-blue-light);
+    }
+    .rec-top { display: flex; align-items: center; gap: 11px; }
+    .rec-img {
+      width: 56px; height: 56px; border-radius: 11px;
+      border: 2px solid var(--c9-blue);
+      object-fit: cover; flex-shrink: 0;
+    }
+    .rec-card.ban-card .rec-img { border-color: var(--opp-accent); }
+    .rec-pill {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--c9-blue-soft);
+      color: var(--c9-blue-light);
+      margin-bottom: 3px;
+    }
+    .rec-card.ban-card .rec-pill {
+      background: var(--opp-soft);
+      color: #ff9aa9;
+    }
+    .rec-name { font-size: 16px; font-weight: 800; color: var(--white); }
+    .rec-meta { font-size: 12.5px; color: var(--text-secondary); font-weight: 600; }
+    .rec-points {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 13px;
+      color: var(--text-main);
+    }
+    .rec-points li { padding-left: 13px; position: relative; }
+    .rec-points li::before {
+      content: "•";
+      position: absolute; left: 0;
+      color: var(--c9-blue-light);
+      font-weight: 900;
+    }
+
+    /* Tab 2: Block Opponent View */
+    .deny-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 820px) { .deny-split { grid-template-columns: 1fr; } }
+    .info-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 11px;
+      padding: 12px;
+    }
+    .info-box h4 {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--c9-blue-light);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-bottom: 9px;
+    }
+    .hero-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .hero-row {
+      display: flex; align-items: center; gap: 9px;
+      background: var(--bg-navy);
+      border: 1px solid var(--border-subtle);
+      border-radius: 9px;
+      padding: 7px 9px;
+      cursor: pointer;
+    }
+    .hero-row:hover { border-color: var(--c9-blue-light); }
+    .hero-row img { width: 38px; height: 38px; border-radius: 7px; flex-shrink: 0; }
+    .hero-row-name { font-size: 13.5px; font-weight: 800; color: var(--white); }
+    .hero-row-sub { font-size: 12px; color: var(--c9-blue-light); font-weight: 700; }
+
+    .deny-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; }
+    @media (max-width: 820px) { .deny-cards { grid-template-columns: 1fr; } }
+    .deny-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 11px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
       gap: 8px;
     }
-    @media (max-width: 820px) { .deny-grid { grid-template-columns: 1fr; } }
-    .deny-card {
-      background: linear-gradient(145deg, rgba(22, 36, 62, 0.92), rgba(11, 19, 35, 0.95));
-      border: 1px solid rgba(255, 181, 71, 0.35);
-      border-radius: 10px;
-      padding: 9px 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .deny-tag { font-size: 9.5px; font-weight: 900; color: var(--amber); letter-spacing: 0.5px; }
-    .deny-title { font-size: 12.5px; font-weight: 800; color: #fff; }
-    .deny-targets { display: flex; flex-wrap: wrap; gap: 5px; }
+    .deny-step { font-size: 11px; font-weight: 800; color: var(--c9-blue-light); letter-spacing: 0.5px; }
+    .deny-heading { font-size: 14.5px; font-weight: 800; color: var(--white); }
+    .deny-chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .deny-chip {
-      display: inline-flex; align-items: center; gap: 5px;
-      background: #081120; border: 1px solid rgba(255,255,255,0.16);
-      padding: 3px 7px 3px 3px; border-radius: 6px;
-      font-size: 10.5px; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--bg-navy);
+      border: 1px solid var(--c9-blue-border);
+      padding: 4px 9px 4px 5px;
+      border-radius: 7px;
+      font-size: 12px; font-weight: 800; color: var(--white);
+      cursor: pointer;
     }
-    .deny-chip:hover { border-color: var(--gold-bright); }
-    .deny-chip img { width: 22px; height: 22px; border-radius: 4px; }
-    .how-ban { color: #ff8da1; }
-    .how-pick { color: var(--green); }
-    .deny-desc { font-size: 11px; color: #c7daf3; line-height: 1.35; }
+    .deny-chip img { width: 24px; height: 24px; border-radius: 5px; }
+    .deny-text { font-size: 12.5px; color: var(--text-secondary); }
 
-    /* Tab 2: Bo3 (3-Match) / Bo5 (5-Match) Series Roadmap */
+    /* Tab 3: Bo3 / Bo5 Multi-Game Plan */
     .roadmap-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
-      gap: 9px;
+      grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+      gap: 11px;
     }
     .rm-card {
-      background: var(--panel-alt);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 11px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 8px;
     }
-    .rm-card.current { border-color: var(--gold); box-shadow: 0 0 16px rgba(200, 170, 110, 0.16); }
-    .rm-card.completed { opacity: 0.72; }
-    .rm-head { display: flex; justify-content: space-between; align-items: center; }
-    .rm-match { font-size: 12px; font-weight: 900; color: var(--gold-bright); }
-    .rm-wr { font-size: 11px; font-weight: 800; color: var(--green); background: rgba(46,229,157,0.13); padding: 2px 7px; border-radius: 99px; }
-    .rm-sub { font-size: 11px; font-weight: 700; color: #fff; line-height: 1.3; }
-    .rm-sec-label { font-size: 9.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
-    .rm-icons { display: flex; flex-wrap: wrap; gap: 4px; }
-    .rm-mini {
+    .rm-card.current { border: 2px solid var(--c9-blue); }
+    .rm-top { display: flex; justify-content: space-between; align-items: center; }
+    .rm-title { font-size: 13.5px; font-weight: 800; color: var(--white); }
+    .rm-wr { font-size: 12px; font-weight: 800; color: var(--c9-blue-light); background: var(--c9-blue-soft); padding: 2px 8px; border-radius: 99px; }
+    .rm-label { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+    .rm-avatars { display: flex; flex-wrap: wrap; gap: 5px; }
+    .rm-av {
       position: relative;
-      width: 32px; height: 32px;
-      border-radius: 6px; overflow: hidden;
-      border: 1px solid rgba(255,255,255,0.2);
+      width: 36px; height: 36px; border-radius: 7px;
+      overflow: hidden; border: 1.5px solid var(--c9-blue);
     }
-    .rm-mini.ban-m { border-color: rgba(255, 70, 102, 0.7); }
-    .rm-mini.pick-m { border-color: rgba(46, 229, 157, 0.7); }
-    .rm-mini img { width: 100%; height: 100%; object-fit: cover; }
-    .rm-mini span {
+    .rm-av.ban-av { border-color: var(--opp-accent); }
+    .rm-av img { width: 100%; height: 100%; object-fit: cover; }
+    .rm-av span {
       position: absolute; inset: auto 0 0 0;
-      background: rgba(4, 9, 18, 0.84);
-      font-size: 8.5px; font-weight: 800; text-align: center; color: #fff;
+      background: rgba(7, 19, 34, 0.86);
+      font-size: 9.5px; font-weight: 800; text-align: center; color: var(--white);
     }
-    .rm-deny { font-size: 10.5px; color: #bfd4f0; border-left: 2px solid var(--amber); padding-left: 6px; }
+    .rm-note { font-size: 12px; color: var(--text-secondary); }
 
-    /* Live Turn Top-3 AI Coach Strip */
-    .coach-strip {
-      background: var(--panel);
-      border: 1px solid rgba(200, 170, 110, 0.42);
-      border-radius: 13px;
-      padding: 11px 13px;
+    /* Champion Portrait Grid */
+    .pool-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 14px 16px;
     }
-    .strip-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 9px; flex-wrap: wrap; gap: 6px; }
-    .strip-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: var(--gold-bright); }
-    .rec-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
-    @media (max-width: 780px) { .rec-grid { grid-template-columns: 1fr; } }
-    .rec-card {
-      background: linear-gradient(145deg, rgba(19, 34, 58, 0.95), rgba(10, 19, 34, 0.95));
-      border: 1px solid rgba(0, 174, 239, 0.4);
-      border-radius: 10px;
-      padding: 9px 10px;
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .role-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .r-tab {
+      background: var(--bg-navy);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 800;
       cursor: pointer;
-      transition: transform 0.15s ease, border-color 0.15s ease;
-      display: flex; flex-direction: column; gap: 6px;
     }
-    .rec-card:hover { transform: translateY(-2px); border-color: var(--gold-bright); }
-    .rec-card.ban-style { border-color: rgba(255, 181, 71, 0.45); }
-    .rec-top { display: flex; align-items: center; gap: 9px; }
-    .rec-portrait { width: 46px; height: 46px; border-radius: 8px; border: 1.5px solid var(--gold); object-fit: cover; flex-shrink: 0; }
-    .rec-badge {
-      display: inline-block; font-size: 9.5px; font-weight: 900;
-      padding: 2px 6px; border-radius: 4px;
-      background: rgba(46, 229, 157, 0.18); color: var(--green); margin-bottom: 2px;
+    .r-tab.active {
+      background: var(--c9-blue);
+      color: var(--white);
+      border-color: var(--c9-blue-light);
     }
-    .ban-style .rec-badge { background: rgba(255, 70, 102, 0.24); color: #ff99ab; }
-    .rec-name { font-size: 14px; font-weight: 800; color: #fff; }
-    .rec-role { font-size: 10.5px; color: var(--gold); font-weight: 700; }
-    .rec-bullets { list-style: none; display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: #c9dcf5; }
-    .rec-bullets li::before { content: "• "; color: var(--blue); font-weight: 900; }
-    .ban-style .rec-bullets li::before { color: var(--amber); }
-
-    .summary-bullets { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 9px; }
-    @media (max-width: 780px) { .summary-bullets { grid-template-columns: 1fr; } }
-    .summary-bullets li { background: rgba(16, 30, 52, 0.9); border-left: 3px solid var(--green); padding: 8px 10px; border-radius: 8px; font-size: 12px; }
-
-    /* 155 Portrait Grid */
-    .pool-card { background: var(--panel); border: 1px solid var(--border); border-radius: 13px; padding: 11px 13px; }
-    .filter-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-    .role-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
-    .r-tab { background: #0a1425; color: var(--muted); border: 1px solid var(--border); border-radius: 7px; padding: 5px 10px; font-size: 11px; font-weight: 800; cursor: pointer; }
-    .r-tab.active { background: rgba(0, 174, 239, 0.2); color: #fff; border-color: var(--blue); }
-    .search-wrap { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
-    .fearless-pill { font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 99px; background: rgba(200, 170, 110, 0.16); border: 1px solid rgba(200, 170, 110, 0.45); color: var(--gold-bright); }
+    .lock-counter {
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 5px 11px;
+      border-radius: 99px;
+      background: var(--c9-blue-soft);
+      border: 1px solid var(--c9-blue-border);
+      color: var(--c9-blue-light);
+    }
 
     .portrait-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
-      gap: 7px;
-      max-height: 350px;
+      grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+      gap: 9px;
+      max-height: 380px;
       overflow-y: auto;
-      padding: 2px 4px 4px 2px;
+      padding: 2px 4px;
     }
-    .c-tile { display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; user-select: none; transition: transform 0.14s ease; }
+    .c-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.14s ease;
+    }
     .c-tile:hover:not(.disabled) { transform: translateY(-2px); }
-    .c-img-box { position: relative; width: 56px; height: 56px; border-radius: 9px; overflow: hidden; border: 1.5px solid rgba(255,255,255,0.16); background: #0a1322; }
-    .c-tile:hover:not(.disabled) .c-img-box { border-color: var(--gold-bright); box-shadow: 0 0 12px rgba(0, 174, 239, 0.45); }
-    .c-img-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .c-wr-corner {
-      position: absolute; top: 2px; right: 2px;
-      background: rgba(4, 10, 20, 0.82); color: #9be7ff;
-      font-size: 8.5px; font-weight: 800; padding: 1px 3px; border-radius: 3px;
+    .c-img-box {
+      position: relative;
+      width: 62px; height: 62px;
+      border-radius: 11px;
+      overflow: hidden;
+      border: 1.5px solid var(--border-subtle);
+      background: var(--bg-navy);
     }
-    .c-name { font-size: 10px; font-weight: 600; color: #d6e6ff; text-align: center; max-width: 64px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .c-tile:hover:not(.disabled) .c-img-box {
+      border-color: var(--c9-blue-light);
+      box-shadow: 0 0 14px rgba(0, 174, 239, 0.45);
+    }
+    .c-img-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .c-wr-tag {
+      position: absolute; top: 2px; right: 2px;
+      background: rgba(7, 19, 34, 0.88);
+      color: var(--c9-blue-light);
+      font-size: 9.5px; font-weight: 800;
+      padding: 1px 4px; border-radius: 4px;
+    }
+    .c-name {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      text-align: center;
+      max-width: 72px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     .c-tile.disabled { cursor: not-allowed; }
-    .c-tile.disabled .c-img-box img { filter: grayscale(92%) brightness(0.36); }
-    .c-tile.disabled .c-name { color: rgba(138, 164, 197, 0.45); }
-    .tile-tag { position: absolute; inset: auto 2px 2px 2px; font-size: 8.5px; font-weight: 900; text-align: center; padding: 1.5px 2px; border-radius: 4px; }
-    .tag-fearless { background: rgba(200, 170, 110, 0.92); color: #0b0f17; }
-    .tag-ban { background: rgba(255, 60, 90, 0.9); color: #fff; }
-    .tag-pick { background: rgba(0, 174, 239, 0.9); color: #03101c; }
+    .c-tile.disabled .c-img-box img { filter: grayscale(95%) brightness(0.34); }
+    .c-tile.disabled .c-name { color: var(--text-muted); opacity: 0.55; }
+    .tile-badge {
+      position: absolute; inset: auto 3px 3px 3px;
+      font-size: 9.5px; font-weight: 900;
+      text-align: center; padding: 2px 3px; border-radius: 5px;
+    }
+    .tb-lock { background: var(--c9-blue); color: var(--white); }
+    .tb-ban { background: var(--opp-accent); color: var(--white); }
+    .tb-pick { background: var(--white); color: var(--bg-navy); }
+
+    /* Reference & Explanation Section (Bottom Card + Modal Jump) */
+    .reference-section {
+      margin-top: 20px;
+      background: var(--bg-surface);
+      border: 1px solid var(--c9-blue-border);
+      border-radius: 14px;
+      padding: 18px 22px;
+    }
+    .ref-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .ref-header h2 { font-size: 16px; font-weight: 800; color: var(--white); }
+    .ref-cols {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 900px) { .ref-cols { grid-template-columns: 1fr; } }
+    .ref-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 11px;
+      padding: 14px 16px;
+    }
+    .ref-card h3 {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--c9-blue-light);
+      margin-bottom: 8px;
+    }
+    .ref-card ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .ref-card ul li strong { color: var(--white); }
 
     @media print {
       body { background: #fff; color: #111; }
       .no-print, .pool-card { display: none !important; }
-      .tower, .coach-strip, .strategy-deck, .topbar, .turn-banner { background: #fff; color: #111; border: 1px solid #ccc; }
+      .tower, .advisor-panel, .topbar, .status-bar, .reference-section { background: #fff; color: #111; border: 1px solid #ccc; }
       .p-slot::before { background: rgba(255,255,255,0.85); }
-      .p-champ, .team-label, .turn-headline { color: #000; }
+      .p-champ, .team-name, .turn-title, .brand-title { color: #000; }
     }
   </style>
 </head>
 <body>
 
-  <!-- Top Broadcast Header -->
+  <!-- Top Cloud9 Header -->
   <header class="topbar">
     <div class="brand">
-      <div class="c9-crest">CLOUD9 KIA</div>
+      <!-- Clean Cloud9 Blue & White Emblem -->
+      <div class="c9-logo-box" aria-label="Cloud9 Emblem">
+        <svg width="30" height="30" viewBox="0 0 36 36" fill="none">
+          <circle cx="18" cy="13" r="6.2" stroke="#FFFFFF" stroke-width="3.2"/>
+          <circle cx="11.5" cy="20.5" r="5.5" stroke="#FFFFFF" stroke-width="3.2"/>
+          <circle cx="24.5" cy="20.5" r="5.5" stroke="#FFFFFF" stroke-width="3.2"/>
+          <path d="M11.5 26H23.5" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
+        </svg>
+      </div>
       <div>
-        <div class="brand-title">RiftBrief — Fearless Win-Rate & Denial Simulator</div>
-        <div id="subMeta" class="brand-sub">728 Official GRID Series • Win-Rate + Opponent Denial + Bo3/Bo5 Plan</div>
+        <div class="brand-title">Cloud9 RiftBrief — Fearless Draft Organizer</div>
+        <div id="subMeta" class="brand-sub">Blueprint B • 728 Official GRID Pro Series • Bo3 & Bo5 Fearless Rules</div>
       </div>
     </div>
 
     <div class="series-controls">
-      <!-- Bo3 / Bo5 Format Switch -->
-      <div class="fmt-switch" title="Switch 3-Match (Bo3) or 5-Match (Bo5) Series Plan">
-        <button id="fmt_BO3" class="fmt-btn" onclick="setSeriesFormat('BO3')">Bo3 (3-Match)</button>
-        <button id="fmt_BO5" class="fmt-btn active" onclick="setSeriesFormat('BO5')">Bo5 (5-Match)</button>
+      <div class="pill-group" title="Choose Best-of-3 or Best-of-5 Series">
+        <button id="fmt_BO3" class="pill-btn" onclick="setSeriesFormat('BO3')">Bo3 (3 Games)</button>
+        <button id="fmt_BO5" class="pill-btn active" onclick="setSeriesFormat('BO5')">Bo5 (5 Games)</button>
       </div>
-      <!-- Match Tabs -->
-      <div class="bo5-tabs" id="bo5Tabs"></div>
+      <div class="pill-group" id="bo5Tabs"></div>
     </div>
 
     <div class="toolbar no-print">
-      <select id="opponentSelect" title="Choose Opponent Team"></select>
-      <select id="sideSelect" title="Cloud9 Kia Side">
+      <select id="opponentSelect" title="Select Opponent Team"></select>
+      <select id="sideSelect" title="Select Cloud9 Side">
         <option value="BLUE">Cloud9: Blue Side</option>
         <option value="RED">Cloud9: Red Side</option>
       </select>
-      <button id="aiToggleBtn" class="btn toggle-on" onclick="toggleAutoAi()">Opponent AI: Auto</button>
+      <button id="aiToggleBtn" class="btn c9-outline" onclick="toggleAutoAi()">Opponent AI: Auto</button>
       <button class="btn" onclick="undoLastAction()">Undo</button>
       <button class="btn" onclick="resetCurrentGame()">Reset</button>
+      <button class="btn c9-primary" onclick="scrollToReference()">? Reference Guide</button>
     </div>
   </header>
 
-  <!-- Live Turn & Projected Win-Rate Ticker -->
-  <div id="turnBanner" class="turn-banner">
-    <div class="turn-main">
-      <div class="pulse-dot"></div>
+  <!-- Live Turn & Cloud9 Projected Win-Rate Bar -->
+  <section id="turnBanner" class="status-bar">
+    <div class="turn-left">
+      <div class="turn-dot"></div>
       <div>
-        <div id="turnHeadline" class="turn-headline">Loading Draft Strategy...</div>
-        <div id="turnSub" class="turn-phase">Computing highest win-rate picks, denial paths & series roadmap</div>
+        <div id="turnHeadline" class="turn-title">Loading Draft Organizer...</div>
+        <div id="turnSub" class="turn-desc">Preparing Cloud9 Kia & Opponent champion pools</div>
       </div>
     </div>
 
-    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
-      <div class="wr-meter-box" title="Live Projected Cloud9 Kia Win Rate based on picks, counters & opponent pool starvation">
-        <div>
-          <div class="wr-label">PROJECTED C9 WIN RATE</div>
-          <div id="wrValueText" class="wr-val">54% (+4%)</div>
-        </div>
-        <div class="wr-bar"><div id="wrFillBar" class="wr-fill" style="width:54%"></div></div>
+    <div class="wr-widget" title="Projected Cloud9 Win Rate from player comfort, counters, and Fearless pool pinches">
+      <div>
+        <div class="wr-caption">CLOUD9 PROJECTED WIN RATE</div>
+        <div id="wrValueText" class="wr-number">54% (+4%)</div>
       </div>
-      <div id="turnPips" class="pips no-print"></div>
+      <div class="wr-track"><div id="wrFillBar" class="wr-fill" style="width:54%"></div></div>
     </div>
-  </div>
+  </section>
 
-  <!-- 3-Column LoL Client Stage -->
+  <!-- 3-Column Draft Stage -->
   <main class="arena">
-    <!-- LEFT: BLUE SIDE TOWER -->
-    <section class="tower blue-tower">
+    <!-- LEFT COLUMN: BLUE SIDE -->
+    <section id="leftTower" class="tower c9-side-col">
       <div class="tower-head">
-        <span class="side-tag">BLUE SIDE</span>
-        <span id="blueTeamName" class="team-label">Cloud9 Kia</span>
+        <span class="side-pill">BLUE SIDE</span>
+        <span id="blueTeamName" class="team-name">Cloud9 Kia</span>
       </div>
+      <div class="ban-label">BANNED CHAMPIONS (5)</div>
       <div id="blueBans" class="ban-row"></div>
       <div id="blueSlots" class="player-slots"></div>
     </section>
 
-    <!-- CENTER: STRATEGIC COMMAND DECK + LIVE TURN CARDS + PORTRAIT GRID -->
-    <section class="center-stage">
-
-      <!-- NEW: At-First Strategic Command Deck (Highest WR + Deny Opponent + Bo3/Bo5 Multi-Match Plan) -->
-      <div class="strategy-deck">
-        <div class="deck-tabs">
-          <div class="deck-tab-group">
-            <button id="dtab_opening" class="d-tab active" onclick="setStrategyTab('opening')">
-              ① Highest Win-Rate & Block Opponent
+    <!-- CENTER COLUMN: UNIFIED ADVISOR + PORTRAIT GRID -->
+    <section class="center-col">
+      <div class="advisor-panel">
+        <div class="advisor-nav">
+          <div class="nav-tabs">
+            <button id="ntab_turn" class="nav-tab active" onclick="setAdvisorTab('turn')">
+              1. Best Pick / Ban Now
             </button>
-            <button id="dtab_roadmap" class="d-tab" onclick="setStrategyTab('roadmap')">
-              ② 3-Match / 5-Match Pick & Ban Plan
+            <button id="ntab_deny" class="nav-tab" onclick="setAdvisorTab('deny')">
+              2. Highest Win-Rate & Block Opponent
+            </button>
+            <button id="ntab_series" class="nav-tab" onclick="setAdvisorTab('series')">
+              3. Multi-Game Plan (Bo3 / Bo5)
             </button>
           </div>
-          <button class="btn no-print" style="padding:4px 9px;font-size:11px;" onclick="setStrategyTab(strategyTab === 'hidden' ? 'opening' : 'hidden')">
-            <span id="hideDeckLabel">Collapse Plan</span>
-          </button>
-        </div>
-        <div id="strategyDeckBody"></div>
-      </div>
-
-      <!-- Live Turn Top-3 AI Coach Cards -->
-      <div class="coach-strip">
-        <div class="strip-header">
-          <div id="coachStripTitle" class="strip-title">⚡ Live Turn — Top 3 Highest-WR Moves (1-Click Lock)</div>
           <span id="seriesContextLabel" class="brand-sub"></span>
         </div>
-        <div id="coachStripBody"></div>
+
+        <div id="advisorBody"></div>
       </div>
 
-      <!-- 155 HD Portrait Grid -->
+      <!-- 155 Champion Portrait Selector -->
       <div class="pool-card no-print">
         <div class="filter-bar">
           <div class="role-tabs" id="roleTabs">
@@ -650,45 +774,94 @@
             <button class="r-tab" data-role="BOT" onclick="setRoleFilter('BOT')">BOT</button>
             <button class="r-tab" data-role="SUP" onclick="setRoleFilter('SUP')">SUPPORT</button>
           </div>
-          <div class="search-wrap">
-            <span id="fearlessPill" class="fearless-pill">🔒 0 Fearless Locked</span>
-            <label style="font-size:11px;color:var(--muted);display:flex;align-items:center;gap:4px;cursor:pointer;">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span id="fearlessPill" class="lock-counter">🔒 0 Fearless Locked</span>
+            <label style="font-size:12.5px;color:var(--text-secondary);display:flex;align-items:center;gap:5px;cursor:pointer;">
               <input type="checkbox" id="hideLockedChk" onchange="renderPortraitGrid()" /> Hide Locked
             </label>
-            <input id="champSearch" type="text" placeholder="Search 155 champs..." oninput="renderPortraitGrid()" style="width:140px;" />
+            <input id="champSearch" type="text" placeholder="Search champion..." oninput="renderPortraitGrid()" style="width:155px;" />
           </div>
         </div>
         <div id="portraitGrid" class="portrait-grid"></div>
       </div>
     </section>
 
-    <!-- RIGHT: RED SIDE TOWER -->
-    <section class="tower red-tower">
+    <!-- RIGHT COLUMN: RED SIDE -->
+    <section id="rightTower" class="tower opp-side-col">
       <div class="tower-head">
-        <span id="redTeamName" class="team-label">Opponent</span>
-        <span class="side-tag">RED SIDE</span>
+        <span id="redTeamName" class="team-name">Opponent</span>
+        <span class="side-pill">RED SIDE</span>
       </div>
+      <div class="ban-label">BANNED CHAMPIONS (5)</div>
       <div id="redBans" class="ban-row"></div>
       <div id="redSlots" class="player-slots"></div>
     </section>
   </main>
 
+  <!-- Clear Reference & Explanation Guide -->
+  <section id="referenceSection" class="reference-section">
+    <div class="ref-header">
+      <h2>📖 Quick Reference & How Fearless Draft Works (Blueprint B)</h2>
+      <span class="brand-sub">Data Source: Official Sky's The Limit 2026 GRID LoL Dataset (728 Pro Series)</span>
+    </div>
+    <div class="ref-cols">
+      <div class="ref-card">
+        <h3>1. What is Fearless Draft?</h3>
+        <ul>
+          <li>• <strong>No Repeat Picks Across Games:</strong> Once any champion is picked in Game 1, <strong>neither team</strong> can pick it again for the rest of the Bo3 or Bo5 series.</li>
+          <li>• <strong> escalating Lockouts:</strong> Game 2 locks 10 champions (<strong>🔒 G1</strong>), Game 3 locks 20, Game 4 locks 30, and Game 5 locks 40 champions.</li>
+          <li>• <strong>Why Coaches Need This:</strong> Standard spreadsheets break down by Game 3–5 when players run out of comfort picks.</li>
+        </ul>
+      </div>
+
+      <div class="ref-card">
+        <h3>2. How We Block the Opponent</h3>
+        <ul>
+          <li>• <strong>Pool Pinch (1 Left!):</strong> Spots an opponent player who only has 1 high-win-rate pick left after Fearless locks. Banning or stealing it forces a weak fallback.</li>
+          <li>• <strong>STEAL (Take & Deny):</strong> When both Cloud9 and the opponent excel on a champion, picking it early gives Cloud9 high win rate <em>and</em> saves a ban.</li>
+          <li>• <strong>Bo3 / Bo5 Multi-Game Plan:</strong> Rations Cloud9's best picks across 3 or 5 games with zero duplicates while draining the opponent's shallowest lane.</li>
+        </ul>
+      </div>
+
+      <div class="ref-card">
+        <h3>3. Badges & Quick Controls</h3>
+        <ul>
+          <li>• <strong>WR% (Win Rate):</strong> Blended win rate from 728 official 2025–2026 GRID pro series (142 Cloud9 Kia games) and personal player comfort.</li>
+          <li>• <strong>1-Click Drafting:</strong> Click any recommended card (or any portrait below) on Cloud9's turn. The Opponent AI replies automatically in 0.5s.</li>
+          <li>• <strong>Switch Games Anytime:</strong> Use the top <strong>Bo3 / Bo5</strong> toggle and <strong>Game 1–5</strong> tabs to test early or deep-series lockouts.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
   <script>
-    const STORAGE_KEY = "c9_riftbrief_arena_v4";
+    const STORAGE_KEY = "c9_riftbrief_clean_v5";
     let appStatus = null;
-    let seriesFormat = "BO5"; // "BO3" (3-Match) or "BO5" (5-Match)
-    let strategyTab = "opening"; // "opening" | "roadmap" | "hidden"
+    let seriesFormat = "BO5";
+    let advisorTab = "turn"; // "turn" | "deny" | "series"
     let baseSeriesHistory = [];
     let customFinishedGames = [];
-    let activeGameIndex = 0; // Start at Match 1 (or any match tab clicked!)
+    let activeGameIndex = 0;
     let draftActions = [];
     let roleFilter = "ALL";
     let autoOpponentAi = true;
     let aiPendingTimer = null;
     let latestState = null;
 
+    function scrollToReference() {
+      document.getElementById("referenceSection").scrollIntoView({ behavior: "smooth" });
+    }
+
     function clearPendingAi() {
       if (aiPendingTimer) { clearTimeout(aiPendingTimer); aiPendingTimer = null; }
+    }
+
+    function setAdvisorTab(tab) {
+      advisorTab = tab;
+      ["turn", "deny", "series"].forEach(t => {
+        document.getElementById("ntab_" + t).classList.toggle("active", t === tab);
+      });
+      if (latestState) renderAdvisorPanel(latestState);
     }
 
     function setSeriesFormat(fmt) {
@@ -705,14 +878,6 @@
       refreshArena();
     }
 
-    function setStrategyTab(tab) {
-      strategyTab = tab;
-      document.getElementById("dtab_opening").classList.toggle("active", tab === "opening");
-      document.getElementById("dtab_roadmap").classList.toggle("active", tab === "roadmap");
-      document.getElementById("hideDeckLabel").textContent = tab === "hidden" ? "Show Plan" : "Collapse Plan";
-      if (latestState) renderStrategyDeck(latestState);
-    }
-
     function renderMatchTabs() {
       const box = document.getElementById("bo5Tabs");
       box.innerHTML = "";
@@ -720,9 +885,9 @@
       const maxAvail = Math.max(baseSeriesHistory.length, customFinishedGames.length);
       for (let i = 0; i < total; i++) {
         const btn = document.createElement("button");
-        btn.className = "g-tab" + (i === activeGameIndex ? " active" : "");
+        btn.className = "pill-btn" + (i === activeGameIndex ? " active" : "");
         const locks = Math.min(i, maxAvail) * 10;
-        btn.textContent = i === 0 ? "Match 1" : `Match ${i + 1} (${locks}🔒)`;
+        btn.textContent = i === 0 ? "Game 1" : `Game ${i + 1} (${locks}🔒)`;
         btn.onclick = () => switchBo5Game(i);
         box.appendChild(btn);
       }
@@ -732,7 +897,6 @@
       autoOpponentAi = !autoOpponentAi;
       const btn = document.getElementById("aiToggleBtn");
       btn.textContent = autoOpponentAi ? "Opponent AI: Auto" : "Opponent AI: Manual";
-      btn.classList.toggle("toggle-on", autoOpponentAi);
       if (autoOpponentAi) maybeTriggerOpponentAi();
     }
 
@@ -798,6 +962,8 @@
       customFinishedGames.push({ game: gNum, c9_picks: c9Picked, opp_picks: oppPicked });
       activeGameIndex = Math.min(maxIdx, activeGameIndex + 1);
       draftActions = [];
+      advisorTab = "turn";
+      setAdvisorTab("turn");
       renderMatchTabs();
       await refreshArena();
     }
@@ -807,7 +973,7 @@
       const listData = await listRes.json();
       const topSeries = (listData.series || [])[0];
       if (topSeries) {
-        document.getElementById("seriesContextLabel").textContent = `GRID Reference: ${topSeries.label}`;
+        document.getElementById("seriesContextLabel").textContent = `Pro Matchup: ${topSeries.label}`;
         const histRes = await fetch(`/api/series_history?series_id=${encodeURIComponent(topSeries.series_id)}&opponent=${encodeURIComponent(oppId)}`);
         const histData = await histRes.json();
         baseSeriesHistory = histData.games || [];
@@ -857,44 +1023,40 @@
       }
     }
 
-    function renderStrategyDeck(d) {
-      const body = document.getElementById("strategyDeckBody");
-      if (strategyTab === "hidden") {
-        body.innerHTML = "";
-        return;
-      }
+    function renderAdvisorPanel(d) {
+      const body = document.getElementById("advisorBody");
 
-      if (strategyTab === "roadmap") {
+      // TAB 3: Multi-Game Series Plan (Bo3 / Bo5)
+      if (advisorTab === "series") {
         const cardsHtml = (d.series_roadmap || []).map(m => {
-          const stCls = m.status === "CURRENT" ? "current" : (m.status === "COMPLETED" ? "completed" : "");
+          const isCur = m.match_number - 1 === activeGameIndex;
           const bansHtml = (m.bans || []).map(b => `
-            <div class="rm-mini ban-m" title="Ban ${b.name} (${b.wr_pct}% Opp WR)">
+            <div class="rm-av ban-av" title="Ban ${b.name} (${b.wr_pct}% Opp WR)">
               <img src="${b.icon}" alt="${b.name}" />
               <span>✕${b.wr_pct}%</span>
             </div>
           `).join("");
           const picksHtml = (m.picks || []).map(p => `
-            <div class="rm-mini pick-m" title="Pick ${p.name} for ${p.player} (${p.role} • ${p.wr_pct}% WR)">
+            <div class="rm-av" title="Pick ${p.name} for ${p.player} (${p.role} • ${p.wr_pct}% WR)">
               <img src="${p.icon}" alt="${p.name}" />
               <span>${p.wr_pct}%</span>
             </div>
           `).join("");
-          const jumpBtn = m.match_number - 1 !== activeGameIndex
-            ? `<button class="btn no-print" style="padding:3px 7px;font-size:10.5px;" onclick="switchBo5Game(${m.match_number - 1})">Open Match ${m.match_number}</button>`
-            : `<span style="font-size:10px;color:var(--gold);font-weight:800;">● ACTIVE</span>`;
+          const jumpBtn = !isCur
+            ? `<button class="btn c9-outline no-print" style="padding:5px 10px;font-size:11.5px;" onclick="switchBo5Game(${m.match_number - 1});setAdvisorTab('turn');">Draft Game ${m.match_number}</button>`
+            : `<span style="font-size:11.5px;color:var(--c9-blue-light);font-weight:800;">● Currently Open</span>`;
 
           return `
-            <div class="rm-card ${stCls}">
-              <div class="rm-head">
-                <span class="rm-match">MATCH ${m.match_number} (${m.locked_before}🔒)</span>
-                <span class="rm-wr">${m.projected_wr}% C9 WR</span>
+            <div class="rm-card ${isCur ? "current" : ""}">
+              <div class="rm-top">
+                <span class="rm-title">Game ${m.match_number} (${m.locked_before}🔒)</span>
+                <span class="rm-wr">${m.projected_wr}% Win</span>
               </div>
-              <div class="rm-sub">${m.headline}</div>
-              <div class="rm-sec-label">3 Priority Bans</div>
-              <div class="rm-icons">${bansHtml}</div>
-              <div class="rm-sec-label">5 Non-Overlapping C9 Picks</div>
-              <div class="rm-icons">${picksHtml}</div>
-              <div class="rm-deny">${m.deny_goal}</div>
+              <div class="rm-label">3 Recommended Bans</div>
+              <div class="rm-avatars">${bansHtml}</div>
+              <div class="rm-label">5 Cloud9 Picks (No Repeats)</div>
+              <div class="rm-avatars">${picksHtml}</div>
+              <div class="rm-note">• ${m.deny_goal}</div>
               <div>${jumpBtn}</div>
             </div>
           `;
@@ -904,111 +1066,156 @@
         return;
       }
 
-      // Default Tab ("opening"): At First — Highest Win-Rate Bans & Picks + 3 Ways to Block Opponent
-      const oa = d.opening_advice || { highest_wr_bans: [], highest_wr_picks: [] };
-      const topBansHtml = (oa.highest_wr_bans || []).slice(0, 4).map(b => `
-        <div class="wr-hero-pill" title="Click to lock when on Ban turn" onclick="lockChampion('${b.id}')">
-          <img src="${b.icon}" alt="${b.name}" />
-          <div class="wr-hero-meta">
-            <div class="wr-hero-name">⛔ ${b.name} (${b.role})</div>
-            <div class="wr-hero-pct pct-ban">${b.wr_pct}% Opp WR • +${b.wr_swing}% Edge</div>
+      // TAB 2: Highest Win-Rate Overview & Block Opponent Recipes
+      if (advisorTab === "deny") {
+        const oa = d.opening_advice || { highest_wr_bans: [], highest_wr_picks: [] };
+        const topBans = (oa.highest_wr_bans || []).slice(0, 4).map(b => `
+          <div class="hero-row" onclick="lockChampion('${b.id}')" title="Click to lock on Ban turn">
+            <img src="${b.icon}" alt="${b.name}" />
+            <div>
+              <div class="hero-row-name">Ban ${b.name}</div>
+              <div class="hero-row-sub" style="color:#ff9aa9;">${b.wr_pct}% Opp WR (+${b.wr_swing}% Edge)</div>
+            </div>
           </div>
-        </div>
-      `).join("");
-
-      const topPicksHtml = (oa.highest_wr_picks || []).slice(0, 4).map(p => `
-        <div class="wr-hero-pill" title="Click to lock when on Pick turn" onclick="lockChampion('${p.id}')">
-          <img src="${p.icon}" alt="${p.name}" />
-          <div class="wr-hero-meta">
-            <div class="wr-hero-name">★ ${p.name} (${p.role})</div>
-            <div class="wr-hero-pct pct-pick">${p.wr_pct}% C9 WR${p.is_steal ? " • STEAL" : ""}</div>
-          </div>
-        </div>
-      `).join("");
-
-      const denyHtml = (d.denial_playbook || []).map(dp => {
-        const chips = (dp.targets || []).map(t => `
-          <span class="deny-chip" onclick="lockChampion('${t.id}')" title="Click to execute on matching turn">
-            <img src="${t.icon}" alt="${t.name}" />
-            <span class="${t.how === 'BAN' ? 'how-ban' : 'how-pick'}">${t.how}</span> ${t.name}
-          </span>
         `).join("");
+
+        const topPicks = (oa.highest_wr_picks || []).slice(0, 4).map(p => `
+          <div class="hero-row" onclick="lockChampion('${p.id}')" title="Click to lock on Pick turn">
+            <img src="${p.icon}" alt="${p.name}" />
+            <div>
+              <div class="hero-row-name">Pick ${p.name}</div>
+              <div class="hero-row-sub">${p.wr_pct}% C9 WR${p.is_steal ? " • Steal" : ""}</div>
+            </div>
+          </div>
+        `).join("");
+
+        const denyCards = (d.denial_playbook || []).map(dp => {
+          const chips = (dp.targets || []).map(t => `
+            <span class="deny-chip" onclick="lockChampion('${t.id}')">
+              <img src="${t.icon}" alt="${t.name}" />
+              ${t.how} ${t.name}
+            </span>
+          `).join("");
+          return `
+            <div class="deny-item">
+              <div class="deny-step">${dp.tag}</div>
+              <div class="deny-heading">${dp.title}</div>
+              ${chips ? `<div class="deny-chips">${chips}</div>` : ""}
+              <div class="deny-text">• ${dp.summary}</div>
+            </div>
+          `;
+        }).join("");
+
+        body.innerHTML = `
+          <div class="deny-split">
+            <div class="info-box">
+              <h4>Highest Win-Rate Opponent Threats to Ban</h4>
+              <div class="hero-list">${topBans}</div>
+            </div>
+            <div class="info-box">
+              <h4>Highest Win-Rate Cloud9 Picks Across Roles</h4>
+              <div class="hero-list">${topPicks}</div>
+            </div>
+          </div>
+          <div class="deny-cards">${denyCards}</div>
+        `;
+        return;
+      }
+
+      // TAB 1 (Default): Clean Best Pick / Ban Now + 1-line At-First Headline
+      if (d.turn.complete) {
+        const bullets = (d.post_summary || []).map(b => `
+          <div class="rec-card" style="cursor:default;">
+            <div style="font-size:14px;color:var(--white);font-weight:700;">• ${b}</div>
+          </div>
+        `).join("");
+        const nextBtn = d.game_number < d.total_matches
+          ? `<button class="btn c9-primary" onclick="advanceToNextBo5Game()">Lock Game ${d.game_number} & Start Game ${d.game_number + 1} (+10 Fearless Locks 🔒) →</button>`
+          : `<span class="lock-counter">${d.series_format} Series Complete</span>`;
+
+        body.innerHTML = `
+          <div class="rec-grid" style="margin-bottom:12px;">${bullets}</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;" class="no-print">
+            ${nextBtn}
+            <button class="btn c9-outline" onclick="setAdvisorTab('series')">View Full ${d.series_format} Plan</button>
+            <button class="btn" onclick="window.print()">Print 1-Page Stage Sheet</button>
+          </div>
+        `;
+        return;
+      }
+
+      const oa = d.opening_advice || { highest_wr_bans: [], highest_wr_picks: [] };
+      const bestBan = (oa.highest_wr_bans || [])[0];
+      const bestPick = (oa.highest_wr_picks || [])[0];
+      const topDeny = (d.denial_playbook || [])[0];
+
+      const summaryLine = `
+        <div class="at-first-bar">
+          <div>
+            <strong>Highest-WR Ban:</strong> ${bestBan ? `${bestBan.name} (${bestBan.wr_pct}% Opp WR)` : "N/A"}
+            &nbsp;•&nbsp;
+            <strong>Highest-WR Pick:</strong> ${bestPick ? `${bestPick.name} (${bestPick.wr_pct}% C9 WR)` : "N/A"}
+            &nbsp;•&nbsp;
+            <strong>Block Target:</strong> ${topDeny ? topDeny.title : "Balanced"}
+          </div>
+          <button class="btn c9-outline no-print" style="padding:4px 10px;font-size:11.5px;" onclick="setAdvisorTab('series')">
+            See ${d.series_format} Plan →
+          </button>
+        </div>
+      `;
+
+      const isBan = d.turn.action === "BAN";
+      const cardsHtml = (d.top_cards || []).slice(0, 3).map(c => {
+        const lis = (c.bullets || []).map(line => `<li>${line}</li>`).join("");
         return `
-          <div class="deny-card">
-            <div class="deny-tag">${dp.tag}</div>
-            <div class="deny-title">${dp.title}</div>
-            ${chips ? `<div class="deny-targets">${chips}</div>` : ""}
-            <div class="deny-desc">• ${dp.summary}</div>
+          <div class="rec-card ${isBan ? "ban-card" : ""}" onclick="lockChampion('${c.id}')">
+            <div class="rec-top">
+              <img class="rec-img" src="${c.icon}" alt="${c.name}" />
+              <div>
+                <span class="rec-pill">${c.badge}</span>
+                <div class="rec-name">${isBan ? "Ban " : "Pick "}${c.name}</div>
+                <div class="rec-meta">${c.role}${c.player ? " • " + c.player : ""}</div>
+              </div>
+            </div>
+            <ul class="rec-points">${lis}</ul>
           </div>
         `;
       }).join("");
 
-      body.innerHTML = `
-        <div class="wr-overview-grid">
-          <div class="wr-box">
-            <div class="wr-box-title">
-              <span style="color:#ff8da1;">⛔ Highest Win-Rate Threat Bans (vs ${d.opponent_name})</span>
-              <span class="brand-sub">Sorted by Opp WR%</span>
-            </div>
-            <div class="wr-pill-row">${topBansHtml}</div>
-          </div>
-          <div class="wr-box">
-            <div class="wr-box-title">
-              <span style="color:var(--green);">★ Highest Win-Rate Cloud9 Kia Picks</span>
-              <span class="brand-sub">Sorted by C9 WR% + Steal</span>
-            </div>
-            <div class="wr-pill-row">${topPicksHtml}</div>
-          </div>
-        </div>
-        <div class="deny-grid">${denyHtml}</div>
-      `;
+      body.innerHTML = summaryLine + `<div class="rec-grid">${cardsHtml}</div>`;
     }
 
     function renderArena(d) {
       const c9IsBlue = d.c9_side === "BLUE";
+      const leftTower = document.getElementById("leftTower");
+      const rightTower = document.getElementById("rightTower");
+      leftTower.className = "tower " + (c9IsBlue ? "c9-side-col" : "opp-side-col");
+      rightTower.className = "tower " + (c9IsBlue ? "opp-side-col" : "c9-side-col");
+
       document.getElementById("blueTeamName").textContent = c9IsBlue ? "Cloud9 Kia" : d.opponent_name;
       document.getElementById("redTeamName").textContent = c9IsBlue ? d.opponent_name : "Cloud9 Kia";
       document.getElementById("fearlessPill").textContent = `🔒 ${d.fearless_locked_count} Fearless Locked`;
 
-      // Projected Win Rate Meter
       document.getElementById("wrValueText").textContent = `${d.projected_c9_wr}% (${d.wr_delta})`;
       document.getElementById("wrFillBar").style.width = `${d.projected_c9_wr}%`;
 
-      // Turn Banner
       const banner = document.getElementById("turnBanner");
-      banner.className = "turn-banner";
+      banner.className = "status-bar" + (d.turn.actor === "OPPONENT" ? " opp-turn" : "");
       const hl = document.getElementById("turnHeadline");
       const sub = document.getElementById("turnSub");
 
       if (d.turn.complete) {
-        banner.classList.add("done-turn");
-        hl.textContent = `MATCH ${d.game_number} (${d.series_format}) DRAFT COMPLETE — ${d.projected_c9_wr}% PROJECTED WIN RATE`;
-        sub.textContent = `All 10 bans & 10 picks locked • ${d.fearless_locked_count} prior Fearless locks respected`;
+        hl.textContent = `Game ${d.game_number} Draft Complete — Cloud9 Projected Win Rate: ${d.projected_c9_wr}%`;
+        sub.textContent = `All 20 picks & bans locked • ${d.fearless_locked_count} earlier Fearless locks active`;
       } else if (d.turn.actor === "C9") {
-        if (d.turn.action === "BAN") banner.classList.add("ban-turn");
-        const verb = d.turn.action === "BAN" ? "BAN HIGHEST-WR THREAT" : "PICK HIGHEST-WR CHAMPION";
-        hl.textContent = `YOUR TURN (CLOUD9 KIA) — ${verb}`;
-        sub.textContent = `Match ${d.game_number}/${d.total_matches} (${d.series_format}) • Step ${d.turn.step_number}/20 (${d.turn.phase})`;
+        const actionWord = d.turn.action === "BAN" ? "Ban 1 Opponent Threat" : "Pick 1 Cloud9 Champion";
+        hl.textContent = `Cloud9 Turn (${d.turn.phase}) — ${actionWord}`;
+        sub.textContent = `Step ${d.turn.step_number} of 20 • Click one of the 3 recommended cards below (or any unlocked portrait)`;
       } else {
-        banner.classList.add("opp-turn");
         hl.textContent = autoOpponentAi
-          ? `${d.opponent_name.toUpperCase()} AI IS ${d.turn.action === "BAN" ? "BANNING" : "PICKING"}...`
-          : `${d.opponent_name.toUpperCase()}'S TURN — ${d.turn.action}`;
-        sub.textContent = `Step ${d.turn.step_number}/20 (${d.turn.phase}) • Simulated from 2026 GRID pro tendencies`;
-      }
-
-      // 20 Progress Pips
-      const pipsDiv = document.getElementById("turnPips");
-      pipsDiv.innerHTML = "";
-      for (let i = 0; i < 20; i++) {
-        const p = document.createElement("span");
-        p.className = "pip";
-        if (i < draftActions.length) {
-          p.classList.add(draftActions[i].side === "BLUE" ? "done-b" : "done-r");
-        } else if (i === draftActions.length && !d.turn.complete) {
-          p.classList.add("now");
-        }
-        pipsDiv.appendChild(p);
+          ? `${d.opponent_name} AI is ${d.turn.action === "BAN" ? "banning" : "picking"}...`
+          : `${d.opponent_name} Turn — ${d.turn.action}`;
+        sub.textContent = `Step ${d.turn.step_number} of 20 (${d.turn.phase}) • Simulated from official GRID match tendencies`;
       }
 
       renderBanRow("blueBans", d.blue_bans);
@@ -1019,8 +1226,7 @@
       renderPlayerTower("blueSlots", blueSlots, !c9IsBlue);
       renderPlayerTower("redSlots", redSlots, c9IsBlue);
 
-      renderStrategyDeck(d);
-      renderCoachStrip(d);
+      renderAdvisorPanel(d);
       renderPortraitGrid();
     }
 
@@ -1054,16 +1260,16 @@
         let rightPill = "";
         let threatsHtml = "";
         if (!isOpponentTower && s.picked && s.wr_pct) {
-          rightPill = `<span class="wr-chip-mini">${s.wr_pct}% WR</span>`;
+          rightPill = `<span class="badge-mini badge-wr">${s.wr_pct}% WR</span>`;
         } else if (isOpponentTower && !s.picked) {
           if (s.pool_state === "PINCHED") {
-            rightPill = `<span class="pinch-pill crit">🔥 ${s.remaining_sa} Left!</span>`;
+            rightPill = `<span class="badge-mini badge-pinch">Pool: ${s.remaining_sa} Left!</span>`;
           } else if (s.pool_state === "THIN") {
-            rightPill = `<span class="pinch-pill thin">${s.remaining_sa} Comfort</span>`;
+            rightPill = `<span class="badge-mini badge-wr">Pool: ${s.remaining_sa} Left</span>`;
           }
           if (s.top_threats && s.top_threats.length) {
             const imgs = s.top_threats.map(t =>
-              `<img src="${t.icon}" title="Deny ${t.name} (Click during Ban)" onclick="lockChampion('${t.id}')" />`
+              `<img src="${t.icon}" title="High-WR Comfort: ${t.name} (Click to Ban)" onclick="lockChampion('${t.id}')" />`
             ).join("");
             threatsHtml = `<div class="threat-minis">${imgs}</div>`;
           }
@@ -1074,67 +1280,17 @@
           ${avatarHtml}
           <div class="p-info">
             <div class="p-top-line">
-              <span class="role-badge">${s.role}</span>
+              <span class="role-tag">${s.role}</span>
               ${rightPill}
             </div>
-            <div class="p-champ ${s.picked ? "" : "waiting"}">${s.picked ? s.champ_name : "Selecting..."}</div>
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span class="p-handle">${s.player}</span>
+            <div class="p-champ ${s.picked ? "" : "waiting"}">${s.picked ? s.champ_name : "Waiting..."}</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px;">
+              <span class="p-player">${s.player}</span>
               ${threatsHtml}
             </div>
           </div>
         `;
         box.appendChild(card);
-      });
-    }
-
-    function renderCoachStrip(d) {
-      const titleEl = document.getElementById("coachStripTitle");
-      const bodyEl = document.getElementById("coachStripBody");
-
-      if (d.turn.complete) {
-        titleEl.textContent = `✓ Match ${d.game_number} Complete — Stage Summary`;
-        const bullets = (d.post_summary || []).map(b => `<li>• ${b}</li>`).join("");
-        const nextBtn = d.game_number < d.total_matches
-          ? `<button class="btn gold" onclick="advanceToNextBo5Game()">Lock Match ${d.game_number} & Advance to Match ${d.game_number + 1} (+10 Fearless Locks 🔒) →</button>`
-          : `<span class="fearless-pill">${d.series_format} Series Complete (${d.total_matches}/${d.total_matches})</span>`;
-        bodyEl.innerHTML = `
-          <ul class="summary-bullets">${bullets}</ul>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;" class="no-print">
-            ${nextBtn}
-            <button class="btn cyan" onclick="setStrategyTab('roadmap')">View Full ${d.series_format} Series Plan</button>
-            <button class="btn" onclick="window.print()">Print Stage Card</button>
-          </div>
-        `;
-        return;
-      }
-
-      const isBan = d.turn.action === "BAN";
-      titleEl.textContent = isBan
-        ? `⚡ Current Turn (Step ${d.turn.step_number}/20) — Top 3 Bans to Block ${d.opponent_name}`
-        : `⚡ Current Turn (Step ${d.turn.step_number}/20) — Top 3 Highest-WR Cloud9 Kia Picks`;
-
-      const cards = (d.top_cards || []).slice(0, 3);
-      bodyEl.innerHTML = `<div class="rec-grid"></div>`;
-      const grid = bodyEl.querySelector(".rec-grid");
-
-      cards.forEach(c => {
-        const div = document.createElement("div");
-        div.className = "rec-card" + (isBan ? " ban-style" : "");
-        div.onclick = () => lockChampion(c.id);
-        const lis = (c.bullets || []).map(line => `<li>${line}</li>`).join("");
-        div.innerHTML = `
-          <div class="rec-top">
-            <img class="rec-portrait" src="${c.icon}" alt="${c.name}" />
-            <div>
-              <span class="rec-badge">${c.badge}</span>
-              <div class="rec-name">${c.name}</div>
-              <div class="rec-role">${c.role}${c.player ? " • " + c.player : ""}</div>
-            </div>
-          </div>
-          <ul class="rec-bullets">${lis}</ul>
-        `;
-        grid.appendChild(div);
       });
     }
 
@@ -1156,14 +1312,14 @@
 
         let badgeHtml = "";
         if (c.status === "FEARLESS_LOCKED") {
-          badgeHtml = `<span class="tile-tag tag-fearless">🔒 ${c.locked_by_game || "LOCK"}</span>`;
+          badgeHtml = `<span class="tile-badge tb-lock">🔒 ${c.locked_by_game || "LOCK"}</span>`;
         } else if (c.status === "BANNED") {
-          badgeHtml = `<span class="tile-tag tag-ban">✕ BAN</span>`;
+          badgeHtml = `<span class="tile-badge tb-ban">BANNED</span>`;
         } else if (c.status === "PICKED_C9" || c.status === "PICKED_OPP") {
-          badgeHtml = `<span class="tile-tag tag-pick">PICKED</span>`;
+          badgeHtml = `<span class="tile-badge tb-pick">PICKED</span>`;
         }
 
-        const wrCorner = !c.unavailable && c.wr_pct ? `<span class="c-wr-corner">${c.wr_pct}%</span>` : "";
+        const wrCorner = !c.unavailable && c.wr_pct ? `<span class="c-wr-tag">${c.wr_pct}%</span>` : "";
 
         tile.innerHTML = `
           <div class="c-img-box">
@@ -1195,7 +1351,7 @@
 
       if (appStatus.stl_corpus && appStatus.stl_corpus.available) {
         document.getElementById("subMeta").textContent =
-          `${appStatus.stl_corpus.series_indexed} Official GRID Series • ${appStatus.stl_corpus.c9_kia_games} Cloud9 Kia Games • Highest-WR & Bo3/Bo5 Planner`;
+          `Blueprint B • ${appStatus.stl_corpus.series_indexed} Official GRID Series (${appStatus.stl_corpus.c9_kia_games} Cloud9 Kia Games)`;
       }
 
       const sel = document.getElementById("opponentSelect");
