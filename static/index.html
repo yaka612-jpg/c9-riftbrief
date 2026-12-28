@@ -5,30 +5,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Cloud9 RiftBrief — Tablet-Ready Fearless Draft Organizer</title>
+  <title>CLOUD9 RIFTBRIEF — Tactical Fearless Draft System</title>
   <style>
     :root {
-      /* Official Cloud9 Sky Blue + Pure Cloud White + Clean Navy */
       --c9-blue: #00aeef;
-      --c9-blue-light: #64d5ff;
-      --c9-blue-dark: #007bb0;
-      --c9-blue-soft: rgba(0, 174, 239, 0.16);
-      --c9-blue-border: rgba(0, 174, 239, 0.48);
+      --c9-blue-bright: #47caff;
+      --c9-blue-deep: #0077a8;
+      --c9-blue-soft: rgba(0, 174, 239, 0.13);
+      --c9-blue-line: rgba(0, 174, 239, 0.42);
 
-      --bg-navy: #061220;
-      --bg-surface: #0c1d31;
-      --bg-card: #122842;
-      --bg-card-active: #19375a;
-      --border-subtle: #214166;
+      --bg-canvas: #050b14;
+      --bg-panel: #0a1322;
+      --bg-card: #0f1b2e;
+      --bg-card-hover: #14243c;
+      --bg-inset: #060d18;
+
+      --border-hairline: rgba(255, 255, 255, 0.08);
+      --border-mid: rgba(255, 255, 255, 0.14);
 
       --white: #ffffff;
-      --text-main: #f4f9ff;
-      --text-secondary: #bad3ec;
-      --text-muted: #82a5c7;
+      --text-primary: #f1f6fc;
+      --text-secondary: #8ea5c2;
+      --text-muted: #5d7491;
 
-      --opp-accent: #f25f76;
-      --opp-soft: rgba(242, 95, 118, 0.16);
-      --opp-border: rgba(242, 95, 118, 0.48);
+      --red-accent: #e5484d;
+      --red-soft: rgba(229, 72, 77, 0.14);
+      --red-line: rgba(229, 72, 77, 0.42);
+
+      --pos-teal: #2dd4bf;
     }
 
     * {
@@ -40,410 +44,379 @@
     }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
       background:
-        radial-gradient(circle at 15% 0%, rgba(0, 174, 239, 0.22), transparent 45%),
-        linear-gradient(180deg, #09182b 0%, var(--bg-navy) 100%);
-      color: var(--text-main);
+        radial-gradient(circle at 12% -5%, rgba(0, 174, 239, 0.12), transparent 38%),
+        radial-gradient(circle at 88% -5%, rgba(229, 72, 77, 0.06), transparent 34%),
+        var(--bg-canvas);
+      color: var(--text-primary);
       min-height: 100dvh;
-      padding: 10px 14px 22px;
-      line-height: 1.4;
+      padding: 10px 14px 20px;
+      line-height: 1.38;
+      -webkit-font-smoothing: antialiased;
     }
 
-    /* 1-Row Tablet-Clean Top Bar (44px+ Touch Targets) */
+    .num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 1. TOP COMMAND BAR */
     .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      background: var(--bg-surface);
-      border: 1px solid var(--c9-blue-border);
-      border-radius: 14px;
-      padding: 8px 12px;
-      margin-bottom: 10px;
+      gap: 12px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      padding: 8px 14px;
+      margin-bottom: 9px;
       flex-wrap: wrap;
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .c9-logo-box {
-      width: 42px;
-      height: 42px;
-      border-radius: 11px;
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+    .c9-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
       background: var(--c9-blue);
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 3px 14px rgba(0, 174, 239, 0.42);
+      box-shadow: 0 2px 12px rgba(0, 174, 239, 0.32);
       flex-shrink: 0;
     }
-    .brand-title { font-size: 16.5px; font-weight: 800; color: var(--white); }
-    .brand-sub { font-size: 12px; color: var(--c9-blue-light); font-weight: 600; }
+    .brand-title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.55px;
+      color: var(--white);
+      text-transform: uppercase;
+    }
+    .brand-sub {
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.65px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      margin-top: 1px;
+    }
 
-    /* Big Thumb-Friendly Game Tabs */
+    /* Segmented Series Match Switcher */
     .game-tabs {
       display: inline-flex;
-      background: var(--bg-navy);
-      border: 1px solid var(--border-subtle);
-      border-radius: 11px;
-      padding: 4px;
-      gap: 4px;
+      align-items: center;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 3px;
       overflow-x: auto;
     }
     .g-pill {
-      min-height: 38px;
+      min-height: 34px;
       padding: 0 14px;
       border: none;
-      border-radius: 8px;
+      border-radius: 999px;
       background: transparent;
       color: var(--text-secondary);
-      font-size: 13px;
-      font-weight: 800;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
       cursor: pointer;
       white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+    .g-pill:hover {
+      color: var(--white);
     }
     .g-pill.active {
       background: var(--c9-blue);
       color: var(--white);
-      box-shadow: 0 2px 10px rgba(0, 174, 239, 0.35);
+      box-shadow: 0 1px 8px rgba(0, 174, 239, 0.36);
     }
 
-    /* Touch Controls */
-    .touch-actions {
+    /* Top Right Controls */
+    .cmd-controls {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       flex-wrap: wrap;
       position: relative;
     }
-    .t-btn, .t-select {
-      min-height: 42px;
-      padding: 0 13px;
-      border-radius: 10px;
-      border: 1px solid var(--border-subtle);
-      background: var(--bg-card);
+
+    .ctrl-select {
+      min-height: 36px;
+      padding: 0 28px 0 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border-mid);
+      background-color: var(--bg-card);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238ea5c2' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 9px center;
+      appearance: none;
+      -webkit-appearance: none;
       color: var(--white);
-      font-size: 13.5px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .ctrl-btn {
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: 7px;
+      border: 1px solid var(--border-mid);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-size: 11.5px;
       font-weight: 700;
+      letter-spacing: 0.45px;
+      text-transform: uppercase;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
+      transition: border-color 0.15s ease, background 0.15s ease;
     }
-    .t-btn:disabled { opacity: 0.42; cursor: not-allowed; transform: none; }
-
-    /* AI Whole-Line Live View */
-    .wline-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      background: var(--bg-navy);
-      border: 1px solid var(--c9-blue-border);
-      border-radius: 11px;
-      padding: 10px 13px;
-      margin-bottom: 11px;
+    .ctrl-btn:hover:not(:disabled) {
+      background: var(--bg-card-hover);
+      border-color: rgba(255, 255, 255, 0.24);
     }
-    .wline-traits { display: flex; flex-wrap: wrap; gap: 6px; }
-    .wline-trait {
-      font-size: 11.5px; font-weight: 700;
-      padding: 3px 9px; border-radius: 99px;
-      background: var(--c9-blue-soft); color: var(--c9-blue-light);
-      border: 1px solid var(--c9-blue-border);
+    .ctrl-btn:disabled {
+      opacity: 0.36;
+      cursor: not-allowed;
     }
-    .wline-5grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 8px;
-      margin-bottom: 11px;
+    .ctrl-btn.icon-only {
+      width: 36px;
+      padding: 0;
     }
-    @media (max-width: 820px) { .wline-5grid { grid-template-columns: repeat(2, 1fr); } }
-    .wl-slot {
-      background: var(--bg-card);
-      border: 1.5px solid var(--border-subtle);
-      border-radius: 11px;
-      padding: 10px 8px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      gap: 5px;
-      cursor: pointer;
-      position: relative;
-    }
-    .wl-slot.locked {
-      border-color: var(--c9-blue);
-      background: rgba(0, 174, 239, 0.10);
-      cursor: default;
-    }
-    .wl-slot.next-turn {
-      border: 2px solid var(--white);
-      box-shadow: 0 0 16px rgba(0, 174, 239, 0.55);
-      background: var(--bg-card-active);
-    }
-    .wl-slot img { width: 52px; height: 52px; border-radius: 10px; border: 1.5px solid var(--c9-blue); }
-    .wl-role { font-size: 10.5px; font-weight: 900; color: var(--c9-blue-light); letter-spacing: 0.5px; }
-    .wl-name { font-size: 13.5px; font-weight: 800; color: var(--white); }
-    .wl-player { font-size: 11.5px; color: var(--text-secondary); font-weight: 600; }
-    .wl-tag {
-      font-size: 10px; font-weight: 800;
-      padding: 2px 7px; border-radius: 6px;
-      background: var(--bg-navy); color: var(--c9-blue-light);
-    }
-    .wl-slot.locked .wl-tag { background: var(--c9-blue); color: var(--white); }
-    .wl-why { font-size: 11px; color: var(--text-secondary); line-height: 1.25; }
-
-    .wline-bans {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 7px;
-      background: var(--bg-navy);
-      border: 1px solid var(--border-subtle);
-      border-radius: 11px;
-      padding: 9px 11px;
-    }
-    .wl-ban-chip {
-      min-height: 38px;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--bg-card);
-      border: 1px solid var(--opp-border);
-      border-radius: 8px;
-      padding: 4px 10px 4px 5px;
-      font-size: 12px;
-      font-weight: 800;
-      color: var(--white);
-      cursor: pointer;
-    }
-    .wl-ban-chip.locked { opacity: 0.6; text-decoration: line-through; cursor: default; }
-    .wl-ban-chip.next-turn { border: 2px solid var(--white); box-shadow: 0 0 12px rgba(242, 95, 118, 0.55); }
-    .wl-ban-chip img { width: 26px; height: 26px; border-radius: 5px; }
-
-    /* AI Full Auto Controls & Multi-Match Result Cards */
-    .auto-ctrl-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 9px;
-      background: var(--bg-navy);
-      border: 1.5px solid var(--c9-blue-border);
-      border-radius: 12px;
-      padding: 10px 12px;
-      margin-bottom: 11px;
-    }
-    .auto-btn-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-    .auto-run-btn {
-      min-height: 44px;
-      padding: 0 14px;
-      border-radius: 10px;
-      border: 1.5px solid var(--c9-blue-border);
-      background: var(--bg-card);
-      color: var(--white);
-      font-size: 13px;
-      font-weight: 800;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .auto-run-btn.primary-auto {
-      background: var(--c9-blue);
-      border-color: var(--c9-blue-light);
-      box-shadow: 0 2px 12px rgba(0, 174, 239, 0.32);
-    }
-    .auto-run-btn.running {
-      border-color: var(--white);
-      box-shadow: 0 0 16px rgba(0, 174, 239, 0.65);
-    }
-    .auto-run-btn:active { transform: scale(0.98); }
-    .auto-run-btn:disabled { opacity: 0.48; cursor: not-allowed; }
-
-    .auto-summary-strip {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: linear-gradient(90deg, rgba(0, 174, 239, 0.20), var(--bg-card));
-      border: 1px solid var(--c9-blue-border);
-      border-radius: 10px;
-      padding: 9px 12px;
-      margin-bottom: 11px;
-      font-size: 13px;
-      color: var(--text-main);
-    }
-    .auto-match-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
-      gap: 10px;
-    }
-    .am-card {
-      background: var(--bg-card);
-      border: 1.5px solid var(--border-subtle);
-      border-radius: 12px;
-      padding: 11px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .am-card.active-board {
-      border: 2px solid var(--c9-blue);
-      box-shadow: 0 0 14px rgba(0, 174, 239, 0.28);
-    }
-    .am-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-    }
-    .am-title { font-size: 13.5px; font-weight: 800; color: var(--white); }
-    .am-wr {
-      font-size: 12px;
-      font-weight: 800;
-      color: var(--c9-blue-light);
+    .ctrl-btn.side-blue {
       background: var(--c9-blue-soft);
-      border: 1px solid var(--c9-blue-border);
-      padding: 2px 8px;
-      border-radius: 99px;
+      border-color: var(--c9-blue-line);
+      color: var(--c9-blue-bright);
     }
-    .am-sec-lbl {
-      font-size: 10.5px;
-      font-weight: 800;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.3px;
+    .ctrl-btn.side-red {
+      background: var(--red-soft);
+      border-color: var(--red-line);
+      color: #ff8e92;
     }
-    .am-lineup {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
+    .ctrl-btn.primary {
+      background: var(--c9-blue);
+      border-color: var(--c9-blue-bright);
+      color: var(--white);
     }
-    .am-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      background: var(--bg-navy);
-      border: 1px solid var(--c9-blue-border);
+
+    /* Executive Sliding Switch Pill (HARD FEARLESS & Hide Locked) */
+    .switch-pill {
+      min-height: 36px;
+      padding: 0 10px 0 11px;
       border-radius: 7px;
-      padding: 3px 7px 3px 3px;
-      font-size: 11.5px;
+      border: 1px solid var(--border-mid);
+      background: var(--bg-card);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .switch-pill-lbl {
+      font-size: 11px;
       font-weight: 700;
-      color: var(--white);
+      letter-spacing: 0.45px;
+      color: var(--text-primary);
+      text-transform: uppercase;
     }
-    .am-chip.opp-chip { border-color: var(--opp-border); color: #ffd4dc; }
-    .am-chip.ban-chip { border-color: var(--border-subtle); color: var(--text-secondary); font-size: 11px; }
-    .am-chip img { width: 22px; height: 22px; border-radius: 4px; object-fit: cover; }
-    .t-btn.primary {
+    .ios-track {
+      width: 32px;
+      height: 18px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      position: relative;
+      transition: background 0.18s ease;
+      flex-shrink: 0;
+    }
+    .ios-track.on {
       background: var(--c9-blue);
-      border-color: var(--c9-blue-light);
-      color: var(--white);
-      font-weight: 800;
     }
-    .t-btn.soft-blue {
-      background: var(--c9-blue-soft);
-      border-color: var(--c9-blue-border);
-      color: var(--c9-blue-light);
+    .ios-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--white);
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.18s ease;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    }
+    .ios-track.on .ios-thumb {
+      transform: translateX(14px);
     }
 
-    /* Settings Popover Sheet (keeps top bar uncluttered on iPad!) */
+    /* Settings Popover */
     .settings-popover {
       display: none;
       position: absolute;
-      top: 50px;
+      top: 44px;
       right: 0;
-      width: 300px;
-      background: var(--bg-surface);
-      border: 1.5px solid var(--c9-blue);
-      border-radius: 14px;
-      padding: 14px;
+      width: 290px;
+      background: var(--bg-panel);
+      border: 1px solid var(--c9-blue-line);
+      border-radius: 10px;
+      padding: 13px;
       z-index: 60;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.68);
     }
-    .settings-popover.open { display: flex; flex-direction: column; gap: 12px; }
+    .settings-popover.open {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
     .set-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
     }
-    .set-label { font-size: 13px; font-weight: 700; color: var(--text-secondary); }
+    .set-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
     .seg-pair {
       display: inline-flex;
-      background: var(--bg-navy);
-      border: 1px solid var(--border-subtle);
-      border-radius: 9px;
-      padding: 3px;
-      gap: 3px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      padding: 2px;
+      gap: 2px;
     }
     .seg-btn {
-      min-height: 34px;
+      min-height: 30px;
       padding: 0 11px;
       border: none;
-      border-radius: 6px;
+      border-radius: 5px;
       background: transparent;
       color: var(--text-secondary);
-      font-size: 12.5px;
-      font-weight: 800;
+      font-size: 11.5px;
+      font-weight: 700;
       cursor: pointer;
     }
-    .seg-btn.active { background: var(--c9-blue); color: var(--white); }
+    .seg-btn.active {
+      background: var(--c9-blue);
+      color: var(--white);
+    }
 
-    /* Compact Turn + Win-Rate Strip */
-    .status-strip {
+    /* 2. TACTICAL TELEMETRY STRIP */
+    .telemetry-strip {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding: 10px 16px;
-      border-radius: 13px;
+      gap: 14px;
+      padding: 9px 16px;
+      border-radius: 10px;
       margin-bottom: 11px;
-      background: linear-gradient(90deg, rgba(0, 174, 239, 0.24) 0%, var(--bg-surface) 68%);
-      border: 1px solid var(--c9-blue-border);
+      background: var(--bg-panel);
+      border: 1px solid var(--border-hairline);
       flex-wrap: wrap;
     }
-    .status-strip.opp-turn {
-      background: linear-gradient(90deg, rgba(242, 95, 118, 0.22) 0%, var(--bg-surface) 68%);
-      border-color: var(--opp-border);
-    }
-    .turn-left { display: flex; align-items: center; gap: 11px; }
-    .turn-dot {
-      width: 12px; height: 12px; border-radius: 50%;
-      background: var(--c9-blue); box-shadow: 0 0 12px var(--c9-blue);
-      flex-shrink: 0;
-    }
-    .opp-turn .turn-dot { background: var(--opp-accent); box-shadow: 0 0 12px var(--opp-accent); }
-    .turn-title { font-size: 16px; font-weight: 800; color: var(--white); }
-    .turn-sub { font-size: 12.5px; color: var(--text-secondary); }
-
-    .wr-pill-box {
+    .turn-left {
       display: flex;
       align-items: center;
       gap: 12px;
-      background: var(--bg-navy);
-      border: 1px solid var(--c9-blue-border);
-      padding: 7px 14px;
-      border-radius: 11px;
     }
-    .wr-lbl { font-size: 10.5px; font-weight: 800; color: var(--text-secondary); letter-spacing: 0.4px; }
-    .wr-num { font-size: 16.5px; font-weight: 900; color: var(--c9-blue-light); }
-    .wr-bar { width: 110px; height: 9px; border-radius: 99px; background: rgba(242, 95, 118, 0.35); overflow: hidden; }
-    .wr-fill { height: 100%; background: linear-gradient(90deg, var(--c9-blue-dark), var(--c9-blue-light)); transition: width 0.3s ease; }
+    .status-beacon {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: rgba(0, 174, 239, 0.20);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .status-beacon::after {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--c9-blue);
+      box-shadow: 0 0 8px var(--c9-blue);
+    }
+    .telemetry-strip.opp-turn .status-beacon {
+      background: rgba(229, 72, 77, 0.20);
+    }
+    .telemetry-strip.opp-turn .status-beacon::after {
+      background: var(--red-accent);
+      box-shadow: 0 0 8px var(--red-accent);
+    }
+    .turn-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      letter-spacing: 0.45px;
+      color: var(--white);
+      text-transform: uppercase;
+      font-variant-numeric: tabular-nums;
+    }
+    .turn-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 1px;
+    }
 
-    /* TABLET-FIRST RESPONSIVE ARENA GRID:
-       - Landscape iPad Pro / Desktop (>=1060px): [Blue 255px] [Center] [Red 255px]
-       - iPad Portrait / Split-View (<1060px):    Row 1 = [Blue 50% | Red 50%] face-to-face!
-                                                  Row 2 = [Center Full Width] right below! */
+    .wr-meter {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .wr-caption {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+    .wr-stat {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--white);
+      font-variant-numeric: tabular-nums;
+    }
+    .wr-delta {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--pos-teal);
+      margin-left: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .wr-delta.neg {
+      color: #ff8e92;
+    }
+    .wr-track {
+      width: 140px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.10);
+      overflow: hidden;
+    }
+    .wr-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--c9-blue-deep), var(--c9-blue-bright));
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    /* 3. THREE-COLUMN ASYMMETRIC PRO ARENA */
     .arena {
       display: grid;
-      grid-template-columns: 256px 1fr 256px;
+      grid-template-columns: 274px 1fr 274px;
       grid-template-areas: "blue center red";
       gap: 12px;
       align-items: start;
@@ -452,7 +425,7 @@
     #centerCol { grid-area: center; }
     #rightTower { grid-area: red; }
 
-    @media (max-width: 1060px) {
+    @media (max-width: 1120px) {
       .arena {
         grid-template-columns: 1fr 1fr;
         grid-template-areas:
@@ -460,7 +433,7 @@
           "center center";
       }
     }
-    @media (max-width: 620px) {
+    @media (max-width: 640px) {
       .arena {
         grid-template-columns: 1fr;
         grid-template-areas:
@@ -470,349 +443,1070 @@
       }
     }
 
-    /* Team Rosters */
+    /* TEAM TOWERS */
     .tower {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: 14px;
-      padding: 11px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      padding: 12px;
+      position: relative;
+      overflow: hidden;
     }
-    .tower.c9-col { border-top: 4px solid var(--c9-blue); }
-    .tower.opp-col { border-top: 4px solid var(--opp-accent); }
-    .tower-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .side-pill { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 6px; }
-    .c9-col .side-pill { background: var(--c9-blue-soft); color: var(--c9-blue-light); }
-    .opp-col .side-pill { background: var(--opp-soft); color: #ff9aa9; }
-    .team-name { font-size: 14.5px; font-weight: 800; color: var(--white); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
+    .tower::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--c9-blue);
+    }
+    .tower.opp-col::before {
+      background: var(--red-accent);
+    }
 
+    .tower-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .tower-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.65px;
+      color: var(--white);
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 205px;
+    }
+    .team-code-pill {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid var(--c9-blue-line);
+      background: var(--c9-blue-soft);
+      color: var(--c9-blue-bright);
+    }
+    .opp-col .team-code-pill {
+      border-color: var(--red-line);
+      background: var(--red-soft);
+      color: #ff9498;
+    }
+
+    /* 5 Square Ban Slots with Clean Diagonal Slash */
     .ban-row {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
-      gap: 5px;
-      margin-bottom: 9px;
-      padding-bottom: 9px;
-      border-bottom: 1px solid var(--border-subtle);
+      gap: 6px;
+      margin-bottom: 11px;
+      padding-bottom: 11px;
+      border-bottom: 1px solid var(--border-hairline);
     }
     .ban-slot {
       aspect-ratio: 1 / 1;
-      border-radius: 8px;
-      background: var(--bg-navy);
-      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
       position: relative;
       overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
     }
-    .ban-slot img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(80%) brightness(0.72); }
-    .ban-slot.filled::after {
-      content: "✕";
-      position: absolute; bottom: 2px; right: 2px;
-      font-size: 9px; font-weight: 900; color: var(--white);
-      background: var(--opp-accent);
-      width: 14px; height: 14px; border-radius: 4px;
-      display: flex; align-items: center; justify-content: center;
+    .ban-slot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: grayscale(88%) brightness(0.66);
     }
-    .ban-empty { font-size: 10px; color: var(--text-muted); opacity: 0.45; font-weight: 700; }
+    .ban-slot.filled::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        135deg,
+        transparent calc(50% - 1px),
+        rgba(229, 72, 77, 0.88) calc(50% - 1px),
+        rgba(229, 72, 77, 0.88) calc(50% + 1px),
+        transparent calc(50% + 1px)
+      );
+      pointer-events: none;
+    }
+    .ban-empty {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
 
-    .player-slots { display: flex; flex-direction: column; gap: 7px; }
+    /* 5 Player Roster Slots */
+    .player-slots {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
     .p-slot {
       position: relative;
-      min-height: 74px;
-      border-radius: 11px;
-      border: 1px solid var(--border-subtle);
+      min-height: 72px;
+      border-radius: 8px;
+      border: 1px solid var(--border-hairline);
       background: var(--bg-card);
       overflow: hidden;
       display: flex;
       align-items: center;
-      padding: 7px 10px;
+      padding: 8px 10px;
       gap: 10px;
     }
     .p-slot .splash-bg {
-      position: absolute; inset: 0;
-      background-size: cover; background-position: center 20%;
-      opacity: 0.28; z-index: 0;
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center 18%;
+      opacity: 0.28;
+      z-index: 0;
     }
     .p-slot::before {
-      content: ""; position: absolute; inset: 0;
-      background: linear-gradient(90deg, rgba(10, 22, 38, 0.94) 20%, rgba(10, 22, 38, 0.62) 100%);
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(10, 19, 34, 0.94) 18%, rgba(10, 19, 34, 0.62) 100%);
       z-index: 1;
     }
-    .c9-col .p-slot.picked { border-color: var(--c9-blue); }
-    .opp-col .p-slot.picked { border-color: var(--opp-accent); }
+    .c9-col .p-slot.picked {
+      border-color: rgba(0, 174, 239, 0.36);
+    }
+    .opp-col .p-slot.picked {
+      border-color: rgba(229, 72, 77, 0.34);
+    }
 
     .p-avatar {
-      position: relative; z-index: 2;
-      width: 50px; height: 50px; border-radius: 10px;
-      background: var(--bg-navy);
-      border: 2px solid var(--border-subtle);
-      flex-shrink: 0; overflow: hidden;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 11px; font-weight: 800; color: var(--c9-blue-light);
-    }
-    .c9-col .p-slot.picked .p-avatar { border-color: var(--c9-blue); }
-    .opp-col .p-slot.picked .p-avatar { border-color: var(--opp-accent); }
-    .p-avatar img { width: 100%; height: 100%; object-fit: cover; }
-
-    .p-info { position: relative; z-index: 2; flex: 1; min-width: 0; }
-    .p-top-line { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
-    .role-tag { font-size: 10.5px; font-weight: 800; color: var(--c9-blue-light); }
-    .p-champ { font-size: 14.5px; font-weight: 800; color: var(--white); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .p-champ.waiting { color: var(--text-muted); font-weight: 600; font-size: 12.5px; }
-    .p-player { font-size: 12px; color: var(--text-secondary); font-weight: 600; }
-
-    .badge-mini { font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 99px; }
-    .badge-wr { background: var(--c9-blue-soft); color: var(--c9-blue-light); border: 1px solid var(--c9-blue-border); }
-    .badge-pinch { background: var(--opp-soft); color: #ff9aa9; border: 1px solid var(--opp-border); }
-    .threat-minis { display: flex; gap: 5px; align-items: center; }
-    .threat-minis button {
-      width: 28px; height: 28px; border-radius: 7px;
-      border: 1.5px solid var(--c9-blue-light);
-      background: var(--bg-navy);
-      padding: 0; overflow: hidden; cursor: pointer;
-    }
-    .threat-minis img { width: 100%; height: 100%; object-fit: cover; display: block; }
-
-    /* Center Column */
-    .center-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-
-    .advisor-panel {
-      background: var(--bg-surface);
-      border: 1px solid var(--c9-blue-border);
-      border-radius: 14px;
-      padding: 12px 14px;
-    }
-    .nav-tabs {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 7px;
-      margin-bottom: 12px;
-    }
-    @media (max-width: 780px) { .nav-tabs { grid-template-columns: repeat(2, 1fr); } }
-    .nav-tab {
-      min-height: 44px;
-      background: var(--bg-navy);
-      color: var(--text-secondary);
-      border: 1px solid var(--border-subtle);
-      padding: 8px 10px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 800;
-      cursor: pointer;
-      text-align: center;
-    }
-    .nav-tab.active {
-      background: var(--c9-blue);
-      color: var(--white);
-      border-color: var(--c9-blue-light);
-    }
-
-    .at-first-bar {
+      position: relative;
+      z-index: 2;
+      width: 48px;
+      height: 48px;
+      border-radius: 7px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-mid);
+      flex-shrink: 0;
+      overflow: hidden;
       display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+    }
+    .c9-col .p-slot.picked .p-avatar {
+      border-color: var(--c9-blue);
+    }
+    .opp-col .p-slot.picked .p-avatar {
+      border-color: var(--red-accent);
+    }
+    .p-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .p-info {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      min-width: 0;
+    }
+    .p-top-line {
+      display: flex;
       align-items: center;
       justify-content: space-between;
-      background: var(--bg-navy);
-      border: 1px solid var(--border-subtle);
+      gap: 6px;
+      margin-bottom: 2px;
+    }
+    .role-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.55px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+    .role-label svg {
+      width: 11px;
+      height: 11px;
+      color: var(--c9-blue-bright);
+    }
+    .opp-col .role-label svg {
+      color: #ff8e92;
+    }
+
+    .p-headline {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--white);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .p-subline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 3px;
+    }
+    .p-awaiting {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .metric-pill {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-mid);
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .c9-col .p-slot.picked .metric-pill {
+      background: var(--c9-blue-soft);
+      border-color: var(--c9-blue-line);
+      color: var(--c9-blue-bright);
+    }
+    .pinch-tag {
+      display: inline-block;
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: rgba(229, 72, 77, 0.20);
+      border: 1px solid var(--red-line);
+      color: #ff9ca0;
+    }
+
+    .threat-minis {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+    .threat-minis button {
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      border: 1px solid var(--border-mid);
+      background: var(--bg-inset);
+      padding: 0;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .threat-minis button:hover {
+      border-color: var(--c9-blue-bright);
+    }
+    .threat-minis img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* 4. CENTER WORKSPACE */
+    .center-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .panel-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-hairline);
       border-radius: 10px;
-      padding: 9px 12px;
+      padding: 13px 15px;
+    }
+
+    .panel-heading {
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.75px;
+      color: var(--white);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    /* Sleek Underline Navigation Bar */
+    .underline-tabs {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      border-bottom: 1px solid var(--border-hairline);
+      margin-bottom: 13px;
+      overflow-x: auto;
+    }
+    .u-tab {
+      min-height: 38px;
+      padding: 0 2px;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    .u-tab:hover {
+      color: var(--white);
+    }
+    .u-tab.active {
+      color: var(--white);
+      font-weight: 700;
+      border-bottom-color: var(--c9-blue);
+    }
+
+    /* Tab 1: Best Move Cards */
+    .telemetry-summary-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      border-radius: 7px;
+      padding: 8px 12px;
       margin-bottom: 11px;
-      font-size: 13px;
+      font-size: 12px;
       color: var(--text-secondary);
     }
-    .at-first-bar strong { color: var(--white); }
+    .telemetry-summary-bar strong {
+      color: var(--white);
+      font-weight: 700;
+    }
 
-    /* Top 3 Big Touch Cards (1-Tap Instant Lock Button) */
     .rec-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 10px;
     }
-    @media (max-width: 760px) { .rec-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 780px) {
+      .rec-grid { grid-template-columns: 1fr; }
+    }
     .rec-card {
       background: var(--bg-card);
-      border: 1.5px solid var(--border-subtle);
-      border-radius: 12px;
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
       padding: 12px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       gap: 10px;
+      transition: border-color 0.15s ease, background 0.15s ease;
     }
-    .rec-card:active { transform: scale(0.98); background: var(--bg-card-active); }
-    .rec-top { display: flex; align-items: center; gap: 10px; }
+    .rec-card:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--c9-blue-line);
+    }
+    .rec-card.ban-card:hover {
+      border-color: var(--red-line);
+    }
+    .rec-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
     .rec-img {
-      width: 54px; height: 54px; border-radius: 11px;
-      border: 2px solid var(--c9-blue);
-      object-fit: cover; flex-shrink: 0;
+      width: 50px;
+      height: 50px;
+      border-radius: 7px;
+      border: 1px solid var(--c9-blue-line);
+      object-fit: cover;
+      flex-shrink: 0;
     }
-    .rec-card.ban-card .rec-img { border-color: var(--opp-accent); }
-    .rec-pill {
+    .rec-card.ban-card .rec-img {
+      border-color: var(--red-line);
+    }
+    .rec-badge {
       display: inline-block;
-      font-size: 11px; font-weight: 800;
-      padding: 2px 8px; border-radius: 6px;
-      background: var(--c9-blue-soft); color: var(--c9-blue-light);
-      margin-bottom: 2px;
-    }
-    .rec-card.ban-card .rec-pill { background: var(--opp-soft); color: #ff9aa9; }
-    .rec-name { font-size: 15.5px; font-weight: 800; color: var(--white); }
-    .rec-meta { font-size: 12px; color: var(--text-secondary); font-weight: 600; }
-    .rec-points { list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--text-main); }
-    .rec-points li { padding-left: 12px; position: relative; }
-    .rec-points li::before { content: "•"; position: absolute; left: 0; color: var(--c9-blue-light); font-weight: 900; }
-
-    .tap-lock-cta {
-      min-height: 38px;
-      border-radius: 8px;
-      background: var(--c9-blue);
-      color: var(--white);
-      font-size: 12.5px;
+      font-size: 9.5px;
       font-weight: 800;
+      letter-spacing: 0.45px;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--c9-blue-soft);
+      color: var(--c9-blue-bright);
+      margin-bottom: 3px;
+    }
+    .rec-card.ban-card .rec-badge {
+      background: var(--red-soft);
+      color: #ff989c;
+    }
+    .rec-name {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--white);
+    }
+    .rec-meta {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+    .rec-points {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .rec-points li {
+      padding-left: 11px;
+      position: relative;
+    }
+    .rec-points li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 7px;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--c9-blue);
+    }
+    .rec-cta {
+      min-height: 34px;
+      border-radius: 6px;
+      background: var(--c9-blue-soft);
+      border: 1px solid var(--c9-blue-line);
+      color: var(--white);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
       display: flex;
       align-items: center;
       justify-content: center;
     }
-    .rec-card.ban-card .tap-lock-cta {
-      background: rgba(242, 95, 118, 0.24);
-      border: 1px solid var(--opp-border);
-      color: #ffb8c3;
+    .rec-card:hover .rec-cta {
+      background: var(--c9-blue);
+    }
+    .rec-card.ban-card .rec-cta {
+      background: var(--red-soft);
+      border-color: var(--red-line);
+      color: #ffb8bb;
     }
 
-    /* Tab 2: Highest WR & Block Opponent */
-    .deny-split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
-    @media (max-width: 760px) { .deny-split { grid-template-columns: 1fr; } }
-    .info-box { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 11px; padding: 11px; }
-    .info-box h4 { font-size: 12px; font-weight: 800; color: var(--c9-blue-light); text-transform: uppercase; margin-bottom: 8px; }
-    .hero-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .hero-row {
-      min-height: 52px;
-      display: flex; align-items: center; gap: 8px;
-      background: var(--bg-navy); border: 1px solid var(--border-subtle);
-      border-radius: 9px; padding: 6px 8px; cursor: pointer;
+    /* Tab 2: AI FULL AUTO (Matching Approved JPG Mockup 1:1) */
+    .auto-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
     }
-    .hero-row:active { background: var(--bg-card-active); }
-    .hero-row img { width: 38px; height: 38px; border-radius: 7px; flex-shrink: 0; }
-    .hero-row-name { font-size: 13px; font-weight: 800; color: var(--white); }
-    .hero-row-sub { font-size: 11.5px; color: var(--c9-blue-light); font-weight: 700; }
-
-    .deny-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    @media (max-width: 760px) { .deny-cards { grid-template-columns: 1fr; } }
-    .deny-item { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 11px; padding: 11px; display: flex; flex-direction: column; gap: 7px; }
-    .deny-step { font-size: 11px; font-weight: 800; color: var(--c9-blue-light); }
-    .deny-heading { font-size: 14px; font-weight: 800; color: var(--white); }
-    .deny-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-    .deny-chip {
+    .auto-btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+    .auto-pill-btn {
       min-height: 36px;
-      display: inline-flex; align-items: center; gap: 6px;
-      background: var(--bg-navy); border: 1px solid var(--c9-blue-border);
-      padding: 4px 10px 4px 5px; border-radius: 8px;
-      font-size: 12px; font-weight: 800; color: var(--white); cursor: pointer;
+      padding: 0 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border-mid);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
     }
-    .deny-chip img { width: 24px; height: 24px; border-radius: 5px; }
-    .deny-text { font-size: 12.5px; color: var(--text-secondary); }
+    .auto-pill-btn:hover {
+      border-color: var(--c9-blue-line);
+      color: var(--white);
+    }
+    .auto-pill-btn.active-scope {
+      background: var(--c9-blue);
+      border-color: var(--c9-blue-bright);
+      color: var(--white);
+      font-weight: 700;
+      box-shadow: 0 2px 10px rgba(0, 174, 239, 0.30);
+    }
 
-    /* Tab 3: Multi-Game Plan with Visible Labels (ZERO Hover Required!) */
-    .roadmap-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
-    .rm-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 11px; padding: 11px; display: flex; flex-direction: column; gap: 8px; }
-    .rm-card.current { border: 2px solid var(--c9-blue); }
-    .rm-top { display: flex; justify-content: space-between; align-items: center; }
-    .rm-title { font-size: 13.5px; font-weight: 800; color: var(--white); }
-    .rm-wr { font-size: 12px; font-weight: 800; color: var(--c9-blue-light); background: var(--c9-blue-soft); padding: 2px 8px; border-radius: 99px; }
-    .rm-label { font-size: 10.5px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; }
-    .rm-named-list { display: flex; flex-wrap: wrap; gap: 5px; }
+    .speed-text-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .spd-opt {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 2px;
+    }
+    .spd-opt.active {
+      color: var(--white);
+      font-weight: 700;
+    }
+    .spd-sep {
+      color: var(--border-mid);
+    }
+
+    /* Stacked Horizontal G1-G5 Tactical Rows */
+    .sim-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .sim-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      padding: 9px 13px;
+      flex-wrap: wrap;
+    }
+    .sim-row.active-board {
+      border-color: var(--c9-blue);
+      background: linear-gradient(90deg, rgba(0, 174, 239, 0.11) 0%, var(--bg-card) 55%);
+      box-shadow: inset 0 0 0 1px rgba(0, 174, 239, 0.25);
+    }
+    .sim-g-tag {
+      min-width: 124px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.45px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      font-variant-numeric: tabular-nums;
+    }
+    .sim-row.active-board .sim-g-tag {
+      color: var(--white);
+    }
+    .sim-portraits-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 200px;
+    }
+    .sim-mini-5 {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .sim-mini-5 img {
+      width: 28px;
+      height: 28px;
+      border-radius: 5px;
+      border: 1px solid rgba(0, 174, 239, 0.42);
+      object-fit: cover;
+    }
+    .sim-mini-5.opp-5 img {
+      border-color: rgba(229, 72, 77, 0.40);
+      opacity: 0.88;
+    }
+    .sim-vs-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+    .sim-wr-col {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .sim-wr-col strong {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--white);
+      margin-right: 4px;
+    }
+    .sim-actions-col {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .active-draft-pill {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.45px;
+      text-transform: uppercase;
+      padding: 4px 8px;
+      border-radius: 4px;
+      background: var(--c9-blue-soft);
+      color: var(--c9-blue-bright);
+      border: 1px solid var(--c9-blue-line);
+    }
+    .load-board-btn {
+      min-height: 32px;
+      padding: 0 11px;
+      border-radius: 5px;
+      border: 1px solid var(--border-mid);
+      background: var(--bg-inset);
+      color: var(--text-primary);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.45px;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .load-board-btn:hover {
+      border-color: var(--c9-blue);
+      color: var(--white);
+    }
+
+    /* Live Preview Grid inside AI Full Auto before simulation runs */
+    .wline-5grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 9px;
+    }
+    @media (max-width: 820px) {
+      .wline-5grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .wl-slot {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      padding: 9px 7px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .wl-slot.locked {
+      border-color: var(--c9-blue-line);
+      background: rgba(0, 174, 239, 0.07);
+      cursor: default;
+    }
+    .wl-slot.next-turn {
+      border-color: var(--c9-blue);
+      box-shadow: inset 0 0 0 1px var(--c9-blue);
+    }
+    .wl-slot img {
+      width: 44px;
+      height: 44px;
+      border-radius: 7px;
+      border: 1px solid var(--c9-blue-line);
+    }
+    .wl-role {
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: var(--text-secondary);
+    }
+    .wl-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--white);
+    }
+    .wl-player {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+    .wl-tag {
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--bg-inset);
+      color: var(--c9-blue-bright);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wline-bans {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      border-radius: 7px;
+      padding: 7px 10px;
+    }
+    .wl-ban-chip {
+      min-height: 32px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-mid);
+      border-radius: 5px;
+      padding: 3px 9px 3px 4px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+    }
+    .wl-ban-chip.locked {
+      opacity: 0.5;
+      text-decoration: line-through;
+      cursor: default;
+    }
+    .wl-ban-chip img {
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+    }
+
+    /* Tab 3: Win-Rate & Deny */
+    .deny-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    @media (max-width: 760px) {
+      .deny-split { grid-template-columns: 1fr; }
+    }
+    .info-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      padding: 11px;
+    }
+    .info-box h4 {
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .hero-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+    .hero-row {
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      padding: 5px 8px;
+      cursor: pointer;
+    }
+    .hero-row:hover {
+      border-color: var(--c9-blue-line);
+    }
+    .hero-row img {
+      width: 34px;
+      height: 34px;
+      border-radius: 5px;
+      flex-shrink: 0;
+    }
+    .hero-row-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--white);
+    }
+    .hero-row-sub {
+      font-size: 11px;
+      color: var(--c9-blue-bright);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .deny-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 760px) {
+      .deny-cards { grid-template-columns: 1fr; }
+    }
+    .deny-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .deny-step {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: var(--c9-blue-bright);
+      text-transform: uppercase;
+    }
+    .deny-heading {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--white);
+    }
+    .deny-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .deny-chip {
+      min-height: 32px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-mid);
+      padding: 3px 8px 3px 4px;
+      border-radius: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--white);
+      cursor: pointer;
+    }
+    .deny-chip:hover {
+      border-color: var(--c9-blue);
+    }
+    .deny-chip img {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+    }
+    .deny-text {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    /* Tab 4: Bo3 / Bo5 Plan */
+    .roadmap-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 9px;
+    }
+    .rm-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .rm-card.current {
+      border-color: var(--c9-blue);
+    }
+    .rm-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .rm-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--white);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .rm-wr {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--c9-blue-bright);
+      background: var(--c9-blue-soft);
+      border: 1px solid var(--c9-blue-line);
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .rm-label {
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+    .rm-named-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
     .rm-pill {
-      display: inline-flex; align-items: center; gap: 5px;
-      background: var(--bg-navy); border: 1px solid var(--c9-blue-border);
-      border-radius: 7px; padding: 3px 7px 3px 3px;
-      font-size: 11.5px; font-weight: 700; color: var(--white);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      border-radius: 5px;
+      padding: 2px 6px 2px 3px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
     }
-    .rm-pill.ban-p { border-color: var(--opp-border); color: #ffc2cc; }
-    .rm-pill img { width: 22px; height: 22px; border-radius: 4px; }
-    .rm-note { font-size: 12px; color: var(--text-secondary); }
+    .rm-pill.ban-p {
+      border-color: rgba(229, 72, 77, 0.28);
+      color: #ffb8bb;
+    }
+    .rm-pill img {
+      width: 19px;
+      height: 19px;
+      border-radius: 3px;
+    }
+    .rm-note {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
 
-    /* Touch-Safe Champion Grid + Thumb Confirm Bar (Prevents Accidental Scroll Taps on Tablet!) */
-    .pool-card {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: 14px;
-      padding: 12px 14px;
-    }
+    /* 5. CHAMPION POOL PANEL */
     .confirm-bar {
       display: none;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      background: linear-gradient(90deg, rgba(0, 174, 239, 0.28), var(--bg-card));
-      border: 1.5px solid var(--c9-blue-light);
-      border-radius: 12px;
-      padding: 9px 12px;
+      background: linear-gradient(90deg, rgba(0, 174, 239, 0.18), var(--bg-card));
+      border: 1px solid var(--c9-blue);
+      border-radius: 8px;
+      padding: 8px 12px;
       margin-bottom: 11px;
       flex-wrap: wrap;
     }
-    .confirm-bar.open { display: flex; }
-    .confirm-left { display: flex; align-items: center; gap: 10px; }
-    .confirm-left img { width: 46px; height: 46px; border-radius: 9px; border: 2px solid var(--white); }
+    .confirm-bar.open {
+      display: flex;
+    }
+    .confirm-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .confirm-left img {
+      width: 42px;
+      height: 42px;
+      border-radius: 6px;
+      border: 1px solid var(--white);
+    }
 
     .filter-bar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 9px;
+      gap: 10px;
       margin-bottom: 11px;
     }
-    .role-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .role-tabs {
+      display: flex;
+      gap: 5px;
+      overflow-x: auto;
+    }
     .r-tab {
-      min-height: 40px;
-      background: var(--bg-navy);
+      min-height: 32px;
+      background: var(--bg-inset);
       color: var(--text-secondary);
-      border: 1px solid var(--border-subtle);
-      border-radius: 9px;
-      padding: 0 13px;
-      font-size: 12.5px;
-      font-weight: 800;
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      padding: 0 11px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.45px;
       cursor: pointer;
       white-space: nowrap;
     }
-    .r-tab.active { background: var(--c9-blue); color: var(--white); border-color: var(--c9-blue-light); }
+    .r-tab:hover {
+      color: var(--white);
+    }
+    .r-tab.active {
+      background: var(--c9-blue-soft);
+      color: var(--white);
+      border-color: var(--c9-blue);
+    }
+
+    .pool-right-tools {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .inline-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
 
     .search-box-wrap {
       position: relative;
       display: inline-flex;
       align-items: center;
     }
+    .search-icon-svg {
+      position: absolute;
+      left: 9px;
+      width: 13px;
+      height: 13px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
     .search-input {
-      min-height: 40px;
-      width: 165px;
-      padding: 0 30px 0 11px;
-      border-radius: 9px;
-      border: 1px solid var(--border-subtle);
-      background: var(--bg-navy);
+      min-height: 34px;
+      width: 175px;
+      padding: 0 28px 0 28px;
+      border-radius: 6px;
+      border: 1px solid var(--border-mid);
+      background: var(--bg-inset);
       color: var(--white);
-      font-size: 13px;
+      font-size: 12px;
+    }
+    .search-input:focus {
+      outline: none;
+      border-color: var(--c9-blue);
     }
     .clear-search {
       position: absolute;
       right: 6px;
-      width: 24px; height: 24px;
-      border: none; border-radius: 50%;
-      background: rgba(255,255,255,0.12);
+      width: 20px;
+      height: 20px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12);
       color: var(--white);
-      font-size: 12px; font-weight: 800;
+      font-size: 10px;
+      font-weight: 700;
       cursor: pointer;
       display: none;
     }
 
     .portrait-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
-      gap: 10px;
-      max-height: 350px;
+      grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+      gap: 8px;
+      max-height: 320px;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
-      padding: 3px;
+      padding: 2px;
     }
     .c-tile {
       display: flex;
@@ -821,134 +1515,208 @@
       gap: 4px;
       cursor: pointer;
       user-select: none;
-      padding: 3px;
-      border-radius: 11px;
+      padding: 2px;
+      border-radius: 7px;
     }
     .c-tile.selected {
       background: var(--c9-blue-soft);
-      outline: 2px solid var(--c9-blue-light);
+      outline: 1.5px solid var(--c9-blue);
     }
     .c-img-box {
       position: relative;
-      width: 64px; height: 64px;
-      border-radius: 12px;
+      width: 62px;
+      height: 62px;
+      border-radius: 7px;
       overflow: hidden;
-      border: 1.5px solid var(--border-subtle);
-      background: var(--bg-navy);
+      border: 1px solid var(--border-mid);
+      background: var(--bg-inset);
     }
-    .c-img-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .c-tile:hover:not(.disabled) .c-img-box {
+      border-color: var(--c9-blue);
+    }
+    .c-img-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
     .c-wr-tag {
-      position: absolute; top: 2px; right: 2px;
-      background: rgba(6, 18, 32, 0.88);
-      color: var(--c9-blue-light);
-      font-size: 10px; font-weight: 800;
-      padding: 1px 4px; border-radius: 4px;
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      background: rgba(5, 11, 20, 0.88);
+      color: var(--text-primary);
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-variant-numeric: tabular-nums;
     }
     .c-name {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-main);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
       text-align: center;
-      max-width: 74px;
+      max-width: 68px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .c-tile.disabled { cursor: not-allowed; }
-    .c-tile.disabled .c-img-box img { filter: grayscale(95%) brightness(0.34); }
-    .c-tile.disabled .c-name { color: var(--text-muted); opacity: 0.55; }
+    .c-tile.disabled {
+      cursor: not-allowed;
+    }
+    .c-tile.disabled .c-img-box img {
+      filter: grayscale(95%) brightness(0.32);
+    }
+    .c-tile.disabled .c-name {
+      color: var(--text-muted);
+      opacity: 0.5;
+    }
     .tile-badge {
-      position: absolute; inset: auto 3px 3px 3px;
-      font-size: 9.5px; font-weight: 900;
-      text-align: center; padding: 2px 3px; border-radius: 5px;
+      position: absolute;
+      inset: auto 2px 2px 2px;
+      font-size: 8.5px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      text-align: center;
+      padding: 2px 3px;
+      border-radius: 3px;
+      text-transform: uppercase;
     }
     .tb-lock { background: var(--c9-blue); color: var(--white); }
-    .tb-ban { background: var(--opp-accent); color: var(--white); }
-    .tb-pick { background: var(--white); color: var(--bg-navy); }
+    .tb-ban { background: var(--red-accent); color: var(--white); }
+    .tb-pick { background: var(--white); color: var(--bg-canvas); }
 
-    /* Slide-Over Reference Modal (Zero Scrolling Needed on iPad!) */
+    /* Slide-Over Reference Modal */
     .modal-backdrop {
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(3, 9, 18, 0.76);
+      background: rgba(3, 8, 16, 0.80);
       z-index: 100;
       align-items: center;
       justify-content: center;
       padding: 18px;
       backdrop-filter: blur(6px);
     }
-    .modal-backdrop.open { display: flex; }
+    .modal-backdrop.open {
+      display: flex;
+    }
     .modal-sheet {
       width: 100%;
-      max-width: 880px;
+      max-width: 860px;
       max-height: 88dvh;
       overflow-y: auto;
-      background: var(--bg-surface);
-      border: 1.5px solid var(--c9-blue);
-      border-radius: 16px;
+      background: var(--bg-panel);
+      border: 1px solid var(--c9-blue-line);
+      border-radius: 12px;
       padding: 20px;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
     }
     .modal-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
       margin-bottom: 14px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 11px;
+      border-bottom: 1px solid var(--border-hairline);
     }
-    .ref-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-    @media (max-width: 820px) { .ref-cols { grid-template-columns: 1fr; } }
-    .ref-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 14px; }
-    .ref-card h3 { font-size: 14.5px; font-weight: 800; color: var(--c9-blue-light); margin-bottom: 8px; }
-    .ref-card ul { list-style: none; display: flex; flex-direction: column; gap: 7px; font-size: 13px; color: var(--text-secondary); }
-    .ref-card ul li strong { color: var(--white); }
+    .ref-cols {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 820px) {
+      .ref-cols { grid-template-columns: 1fr; }
+    }
+    .ref-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      padding: 13px;
+    }
+    .ref-card h3 {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--c9-blue-bright);
+      margin-bottom: 8px;
+    }
+    .ref-card ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+    .ref-card ul li strong {
+      color: var(--white);
+    }
 
     @media print {
       body { background: #fff; color: #111; }
-      .no-print, .pool-card { display: none !important; }
-      .tower, .advisor-panel, .topbar, .status-strip { background: #fff; color: #111; border: 1px solid #ccc; }
-      .p-slot::before { background: rgba(255,255,255,0.85); }
-      .p-champ, .team-name, .turn-title, .brand-title { color: #000; }
+      .no-print, #poolPanel { display: none !important; }
+      .tower, .panel-box, .topbar, .telemetry-strip { background: #fff; color: #111; border: 1px solid #ccc; }
+      .p-slot::before { background: rgba(255, 255, 255, 0.86); }
+      .p-headline, .tower-title, .turn-title, .brand-title { color: #000; }
     }
   </style>
 </head>
 <body>
 
-  <!-- 1-Row Tablet-Clean Top Bar -->
+  <!-- 1. TOP COMMAND BAR -->
   <header class="topbar">
     <div class="brand">
-      <div class="c9-logo-box" aria-label="Cloud9 Emblem">
-        <svg width="28" height="28" viewBox="0 0 36 36" fill="none">
-          <circle cx="18" cy="13" r="6.2" stroke="#FFFFFF" stroke-width="3.2"/>
-          <circle cx="11.5" cy="20.5" r="5.5" stroke="#FFFFFF" stroke-width="3.2"/>
-          <circle cx="24.5" cy="20.5" r="5.5" stroke="#FFFFFF" stroke-width="3.2"/>
-          <path d="M11.5 26H23.5" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
+      <div class="c9-badge" aria-label="Cloud9 Emblem">
+        <svg width="24" height="24" viewBox="0 0 36 36" fill="none">
+          <circle cx="18" cy="13" r="6" stroke="#FFFFFF" stroke-width="3"/>
+          <circle cx="11.5" cy="20.5" r="5.3" stroke="#FFFFFF" stroke-width="3"/>
+          <circle cx="24.5" cy="20.5" r="5.3" stroke="#FFFFFF" stroke-width="3"/>
+          <path d="M11.5 25.8H23.5" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
         </svg>
       </div>
       <div>
-        <div class="brand-title">Cloud9 RiftBrief</div>
-        <div id="subMeta" class="brand-sub">Bo5 • Hard Fearless • Auto AI</div>
+        <div class="brand-title">CLOUD9 RIFTBRIEF</div>
+        <div id="subMeta" class="brand-sub">GRID PRO TELEMETRY • 728 SERIES</div>
       </div>
     </div>
 
-    <!-- Big Thumb-Friendly Game Tabs -->
+    <!-- Center Segmented Match Pills -->
     <div class="game-tabs" id="bo5Tabs"></div>
 
-    <!-- Clean Touch Controls + Settings Popover -->
-    <div class="touch-actions no-print">
-      <select id="opponentSelect" class="t-select" title="Select Opponent"></select>
-      <button id="sideToggleBtn" class="t-btn soft-blue" onclick="flipC9Side()">Side: Blue</button>
-      <button id="quickModeBtn" class="t-btn soft-blue" style="min-height:36px;padding:0 10px;font-size:12px;" onclick="setFearlessMode(fearlessMode === 'HARD' ? 'SOFT' : 'HARD')">Hard</button>
-      <button id="undoBtn" class="t-btn" onclick="undoLastAction()">↶ Undo</button>
-      <button id="settingsBtn" class="t-btn" onclick="toggleSettingsPopover()">⚙ Options</button>
-      <button class="t-btn primary" onclick="openGuideModal(true)">? Guide</button>
+    <!-- Right Executive Controls -->
+    <div class="cmd-controls no-print">
+      <select id="opponentSelect" class="ctrl-select" title="Select Opponent"></select>
 
-      <!-- Decluttered Options Sheet (Bo3/Bo5, Hard/Soft Fearless, AI Auto/Manual, Reset) -->
+      <button id="sideToggleBtn" class="ctrl-btn side-blue" onclick="flipC9Side()">BLUE SIDE</button>
+
+      <div class="switch-pill" onclick="setFearlessMode(fearlessMode === 'HARD' ? 'SOFT' : 'HARD')" title="Toggle Hard vs Soft Fearless">
+        <span id="fearlessSwitchLbl" class="switch-pill-lbl">HARD FEARLESS</span>
+        <div id="fearlessSwitchTrack" class="ios-track on"><div class="ios-thumb"></div></div>
+      </div>
+
+      <button id="undoBtn" class="ctrl-btn icon-only" onclick="undoLastAction()" title="Undo Last Turn" aria-label="Undo">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 14L4 9l5-5"/>
+          <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/>
+        </svg>
+      </button>
+
+      <button id="settingsBtn" class="ctrl-btn icon-only" onclick="toggleSettingsPopover()" title="Draft Options" aria-label="Options">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+
+      <button class="ctrl-btn" onclick="openGuideModal(true)">GUIDE</button>
+
+      <!-- Options Sheet -->
       <div id="settingsPopover" class="settings-popover">
         <div class="set-row">
-          <span class="set-label">Series Length</span>
+          <span class="set-label">Series Format</span>
           <div class="seg-pair">
             <button id="fmt_BO3" class="seg-btn" onclick="setSeriesFormat('BO3')">Bo3</button>
             <button id="fmt_BO5" class="seg-btn active" onclick="setSeriesFormat('BO5')">Bo5</button>
@@ -968,79 +1736,78 @@
             <button id="ai_MANUAL" class="seg-btn" onclick="setAutoAi(false)">Manual</button>
           </div>
         </div>
-        <div style="display:flex;gap:8px;padding-top:6px;border-top:1px solid var(--border-subtle);">
-          <button class="t-btn" style="flex:1;min-height:38px;font-size:12.5px;" onclick="resetCurrentGame();toggleSettingsPopover(false);">Reset Game</button>
-          <button class="t-btn primary" style="flex:1;min-height:38px;font-size:12.5px;" onclick="toggleSettingsPopover(false);">Done</button>
+        <div style="display:flex;gap:8px;padding-top:8px;border-top:1px solid var(--border-hairline);">
+          <button class="ctrl-btn" style="flex:1;" onclick="resetCurrentGame();toggleSettingsPopover(false);">Reset Match</button>
+          <button class="ctrl-btn primary" style="flex:1;" onclick="toggleSettingsPopover(false);">Close</button>
         </div>
       </div>
     </div>
   </header>
 
-  <!-- Live Turn & Cloud9 Win-Rate Strip -->
-  <section id="turnBanner" class="status-strip">
+  <!-- 2. TACTICAL TELEMETRY STRIP -->
+  <section id="turnBanner" class="telemetry-strip">
     <div class="turn-left">
-      <div class="turn-dot"></div>
+      <div class="status-beacon"></div>
       <div>
-        <div id="turnHeadline" class="turn-title">Loading Tablet Draft Board...</div>
-        <div id="turnSub" class="turn-sub">Preparing 728 official GRID pro series</div>
+        <div id="turnHeadline" class="turn-title">INITIALIZING TACTICAL DRAFT ENGINE...</div>
+        <div id="turnSub" class="turn-sub">Indexing 728 official GRID pro series</div>
       </div>
     </div>
 
-    <div class="wr-pill-box">
+    <div class="wr-meter">
+      <span class="wr-caption">C9 WIN PROBABILITY</span>
       <div>
-        <div class="wr-lbl">C9 PROJECTED WIN RATE</div>
-        <div id="wrValueText" class="wr-num">54% (+4%)</div>
+        <span id="wrValueNum" class="wr-stat">54%</span>
+        <span id="wrDeltaText" class="wr-delta">(+4%)</span>
       </div>
-      <div class="wr-bar"><div id="wrFillBar" class="wr-fill" style="width:54%"></div></div>
+      <div class="wr-track"><div id="wrFillBar" class="wr-fill" style="width:54%"></div></div>
     </div>
   </section>
 
-  <!-- Tablet-Responsive 5v5 Stage -->
+  <!-- 3. THREE-COLUMN PRO DRAFT ARENA -->
   <main class="arena">
-    <!-- BLUE SIDE -->
+    <!-- BLUE SIDE COLUMN -->
     <section id="leftTower" class="tower c9-col">
       <div class="tower-head">
-        <span class="side-pill">BLUE SIDE</span>
-        <span id="blueTeamName" class="team-name">Cloud9 Kia</span>
+        <span id="blueTowerTitle" class="tower-title">CLOUD9 KIA • BLUE SIDE</span>
+        <span id="blueCodePill" class="team-code-pill">C9</span>
       </div>
       <div id="blueBans" class="ban-row"></div>
       <div id="blueSlots" class="player-slots"></div>
     </section>
 
-    <!-- CENTER ADVISOR + TOUCH GRID -->
+    <!-- CENTER TACTICAL ENGINE + CHAMPION POOL -->
     <section id="centerCol" class="center-col">
-      <div class="advisor-panel">
-        <div class="nav-tabs">
-          <button id="ntab_turn" class="nav-tab active" onclick="setAdvisorTab('turn')">
-            1. Best Move Now
-          </button>
-          <button id="ntab_wline" class="nav-tab" onclick="setAdvisorTab('wline')">
-            2. AI Full Auto
-          </button>
-          <button id="ntab_deny" class="nav-tab" onclick="setAdvisorTab('deny')">
-            3. Win-Rate & Block
-          </button>
-          <button id="ntab_series" class="nav-tab" onclick="setAdvisorTab('series')">
-            4. Bo3 / Bo5 Plan
-          </button>
+      <div class="panel-box">
+        <div class="panel-heading">TACTICAL AI ENGINE</div>
+        <div class="underline-tabs">
+          <button id="ntab_turn" class="u-tab active" onclick="setAdvisorTab('turn')">Best Move</button>
+          <button id="ntab_wline" class="u-tab" onclick="setAdvisorTab('wline')">AI Full Auto</button>
+          <button id="ntab_deny" class="u-tab" onclick="setAdvisorTab('deny')">Win-Rate &amp; Deny</button>
+          <button id="ntab_series" class="u-tab" onclick="setAdvisorTab('series')">Bo3 / Bo5 Plan</button>
         </div>
         <div id="advisorBody"></div>
       </div>
 
-      <!-- Touch-Safe Portrait Grid -->
-      <div class="pool-card no-print">
-        <!-- Thumb-Safe Confirm Bar (prevents accidental locks when swiping grid on iPad!) -->
+      <!-- CHAMPION POOL -->
+      <div id="poolPanel" class="panel-box no-print">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+          <div id="poolHeadingText" class="panel-heading" style="margin-bottom:0;">CHAMPION POOL • 155</div>
+          <span id="fearlessPill" class="num" style="font-size:11px;font-weight:700;color:var(--text-secondary);letter-spacing:0.4px;text-transform:uppercase;">0 LOCKED</span>
+        </div>
+
+        <!-- Touch-Safe Preview Confirm Bar -->
         <div id="confirmBar" class="confirm-bar">
           <div class="confirm-left">
             <img id="confirmImg" src="" alt="" />
             <div>
-              <div id="confirmTitle" style="font-size:15px;font-weight:800;color:#fff;"></div>
-              <div id="confirmMeta" style="font-size:12.5px;color:var(--text-secondary);"></div>
+              <div id="confirmTitle" style="font-size:14px;font-weight:700;color:#fff;"></div>
+              <div id="confirmMeta" style="font-size:12px;color:var(--text-secondary);"></div>
             </div>
           </div>
           <div style="display:flex;gap:8px;">
-            <button class="t-btn" style="min-height:42px;" onclick="clearPreviewSelection()">Cancel</button>
-            <button id="confirmLockBtn" class="t-btn primary" style="min-height:42px;padding:0 18px;" onclick="confirmPreviewLock()">✓ Lock In</button>
+            <button class="ctrl-btn" onclick="clearPreviewSelection()">Cancel</button>
+            <button id="confirmLockBtn" class="ctrl-btn primary" style="padding:0 16px;" onclick="confirmPreviewLock()">Lock In</button>
           </div>
         </div>
 
@@ -1053,15 +1820,20 @@
             <button class="r-tab" data-role="BOT" onclick="setRoleFilter('BOT')">BOT</button>
             <button class="r-tab" data-role="SUP" onclick="setRoleFilter('SUP')">SUP</button>
           </div>
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <span id="fearlessPill" style="font-size:12.5px;font-weight:800;color:var(--c9-blue-light);">🔒 0 Locked</span>
-            <label style="font-size:13px;color:var(--text-secondary);display:flex;align-items:center;gap:6px;cursor:pointer;min-height:38px;">
-              <input type="checkbox" id="hideLockedChk" checked style="width:18px;height:18px;" onchange="renderPortraitGrid()" />
-              Hide Locked
-            </label>
+
+          <div class="pool-right-tools">
+            <div class="inline-switch" onclick="toggleHideLocked()" role="switch" aria-label="Hide Locked Champions">
+              <div id="hideLockedTrack" class="ios-track on"><div class="ios-thumb"></div></div>
+              <span>Hide Locked</span>
+            </div>
+
             <div class="search-box-wrap">
-              <input id="champSearch" class="search-input" type="text" placeholder="Search..." oninput="onSearchInput()" />
-              <button id="clearSearchBtn" class="clear-search" onclick="clearSearch()">✕</button>
+              <svg class="search-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+              <input id="champSearch" class="search-input" type="text" placeholder="Search champion..." oninput="onSearchInput()" />
+              <button id="clearSearchBtn" class="clear-search" onclick="clearSearch()" aria-label="Clear search">x</button>
             </div>
           </div>
         </div>
@@ -1070,52 +1842,52 @@
       </div>
     </section>
 
-    <!-- RED SIDE -->
+    <!-- RED SIDE COLUMN -->
     <section id="rightTower" class="tower opp-col">
       <div class="tower-head">
-        <span id="redTeamName" class="team-name">Opponent</span>
-        <span class="side-pill">RED SIDE</span>
+        <span id="redTowerTitle" class="tower-title">OPPONENT • RED SIDE</span>
+        <span id="redCodePill" class="team-code-pill">OPP</span>
       </div>
       <div id="redBans" class="ban-row"></div>
       <div id="redSlots" class="player-slots"></div>
     </section>
   </main>
 
-  <!-- Touch Slide-Over Reference Modal (No Long Scrolling Required on Tablet!) -->
+  <!-- REFERENCE GUIDE MODAL -->
   <div id="guideModal" class="modal-backdrop" onclick="if(event.target===this)openGuideModal(false)">
     <div class="modal-sheet">
       <div class="modal-head">
         <div>
-          <h2 style="font-size:18px;font-weight:800;color:#fff;">📖 Coach Reference & Fearless Rules (Blueprint B)</h2>
-          <div id="guideDataNote" style="font-size:12.5px;color:var(--text-secondary);margin-top:2px;">
+          <h2 style="font-size:15px;font-weight:800;letter-spacing:0.5px;text-transform:uppercase;color:#fff;">TACTICAL REFERENCE &amp; FEARLESS RULES (BLUEPRINT B)</h2>
+          <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">
             Powered by 728 official 2025–2026 GRID LoL pro series (142 Cloud9 Kia games)
           </div>
         </div>
-        <button class="t-btn primary" onclick="openGuideModal(false)">Close ✕</button>
+        <button class="ctrl-btn primary" onclick="openGuideModal(false)">Close</button>
       </div>
       <div class="ref-cols">
         <div class="ref-card">
           <h3>1. Hard vs Soft Fearless</h3>
           <ul>
-            <li>• <strong>Hard Fearless (Default):</strong> Any champion picked in an earlier game is locked for <strong>both teams</strong> for the rest of the series (10 locked/game).</li>
-            <li>• <strong>Soft Fearless (⚙ Options):</strong> Each team only locks out <strong>its own</strong> previous picks (5 locked/team/game).</li>
-            <li>• <strong>Bo3 & Bo5 Ready:</strong> Switch between 3-game regular season and 5-game playoff plans inside <strong>⚙ Options</strong>.</li>
+            <li><strong>Hard Fearless (Default):</strong> Any champion picked in an earlier match is locked for <strong>both teams</strong> for the rest of the series (10 locked/match).</li>
+            <li><strong>Soft Fearless:</strong> Toggle the top-right switch so each team only locks out <strong>its own</strong> previous picks (5 locked/team/match).</li>
+            <li><strong>Bo3 &amp; Bo5 Formats:</strong> Switch between 3-game and 5-game series in Options or directly inside AI Full Auto.</li>
           </ul>
         </div>
         <div class="ref-card">
-          <h3>2. Winning Draft Strategy</h3>
+          <h3>2. Draft Edge Metrics</h3>
           <ul>
-            <li>• <strong>Pool Pinch (1 Left!):</strong> Flags opponent starters with only 1 high-win-rate comfort pick left. Banning or stealing it forces a weak fallback.</li>
-            <li>• <strong>STEAL (Take & Deny):</strong> Picking a shared high-win-rate champion gives Cloud9 comfort <em>and</em> blocks the opponent without spending a ban.</li>
-            <li>• <strong>Bo3 / Bo5 Series Plan:</strong> Rations Cloud9's picks across all games with zero repeats.</li>
+            <li><strong>Pool Pinch (1 Left):</strong> Flags opponent starters down to 1 high-win-rate comfort pick. Banning or stealing it forces an off-comfort fallback.</li>
+            <li><strong>Steal &amp; Deny:</strong> Locking a shared high-win-rate pick secures Cloud9 comfort while permanently denying the opponent without spending a ban.</li>
+            <li><strong>Series Rationing:</strong> Allocates Cloud9 picks across Games 1–5 with zero duplicate champions.</li>
           </ul>
         </div>
         <div class="ref-card">
-          <h3>3. Tablet Touch Controls</h3>
+          <h3>3. Tablet &amp; Stage Controls</h3>
           <ul>
-            <li>• <strong>AI Full Auto (Tab 2):</strong> 1-tap auto-drafts the <strong>Current Match</strong>, a full <strong>Bo3</strong> (60 turns), or a full <strong>Bo5</strong> (100 turns) with live or instant playback.</li>
-            <li>• <strong>Safe Grid Scroll:</strong> Tapping a portrait in the 155-champion grid previews its Win Rate % in a confirm bar so thumb-scrolling never mis-clicks.</li>
-            <li>• <strong>Instant Undo:</strong> Tap <strong>↶ Undo</strong> anytime to pause AI and step back cleanly.</li>
+            <li><strong>AI Full Auto:</strong> 1-tap simulates the <strong>Current Match</strong> (20 turns), <strong>Full Bo3</strong> (60 turns), or <strong>Full Bo5</strong> (100 turns) in Live or Instant mode.</li>
+            <li><strong>Touch-Safe Pool:</strong> Tapping a grid portrait opens a preview confirm bar so tablet scrolling never triggers an accidental lock.</li>
+            <li><strong>Clean Rewind:</strong> Tap the top-right Undo button anytime to pause playback and step back cleanly.</li>
           </ul>
         </div>
       </div>
@@ -1123,7 +1895,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "c9_riftbrief_tablet_v7";
+    const STORAGE_KEY = "c9_riftbrief_pro_v8";
     let appStatus = null;
     let seriesFormat = "BO5";
     let fearlessMode = "HARD";
@@ -1134,12 +1906,14 @@
     let activeGameIndex = 0;
     let draftActions = [];
     let roleFilter = "ALL";
+    let hideLocked = true;
     let autoOpponentAi = true;
     let aiPendingTimer = null;
     let latestState = null;
     let previewChampId = null;
     let refreshSeq = 0;
     let pauseAutoAiOnce = false;
+
     let autoFullSimResult = null;
     let autoFullRunning = false;
     let autoFullScope = null;
@@ -1147,17 +1921,26 @@
     let autoFullTimer = null;
     let autoFullProgressText = "";
 
-    function stopAutoFullSimulation(renderNow = false) {
-      if (autoFullTimer) {
-        clearTimeout(autoFullTimer);
-        autoFullTimer = null;
+    const ROLE_SVGS = {
+      TOP: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2.5 13.5V2.5h11"/><rect x="7" y="7" width="5.5" height="5.5" stroke-opacity="0.45"/></svg>`,
+      JGL: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 2.2c2.8 2.6 4.2 5.2 4.2 7.6a4.2 4.2 0 0 1-8.4 0C3.8 7.4 5.2 4.8 8 2.2z"/></svg>`,
+      MID: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2.5 13.5l11-11"/><path d="M2.5 6.5V2.5h4" stroke-opacity="0.45"/><path d="M13.5 9.5v4h-4" stroke-opacity="0.45"/></svg>`,
+      BOT: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13.5 2.5v11h-11"/><rect x="3.5" y="3.5" width="5.5" height="5.5" stroke-opacity="0.45"/></svg>`,
+      SUP: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 2.2l4.8 2.4v3.8c0 3-2.1 5-4.8 5.8-2.7-.8-4.8-2.8-4.8-5.8V4.6L8 2.2z"/></svg>`
+    };
+
+    function roleIconSvg(role) {
+      return ROLE_SVGS[role] || ROLE_SVGS.MID;
+    }
+
+    function makeTeamMonogram(name) {
+      if (!name) return "OPP";
+      if (name.toLowerCase().includes("cloud9")) return "C9";
+      const words = name.replace(/[^A-Za-z0-9 ]/g, " ").trim().split(/\s+/).filter(Boolean);
+      if (words.length >= 2) {
+        return (words[0][0] + words[1][0] + (words[2] ? words[2][0] : "")).toUpperCase().slice(0, 3);
       }
-      const wasRunning = autoFullRunning;
-      autoFullRunning = false;
-      autoFullProgressText = "";
-      if (wasRunning && renderNow && latestState) {
-        renderArena(latestState);
-      }
+      return (words[0] || "OPP").slice(0, 3).toUpperCase();
     }
 
     function openGuideModal(show) {
@@ -1178,10 +1961,40 @@
       }
     });
 
+    function stopAutoFullSimulation(renderNow = false) {
+      if (autoFullTimer) {
+        clearTimeout(autoFullTimer);
+        autoFullTimer = null;
+      }
+      const wasRunning = autoFullRunning;
+      autoFullRunning = false;
+      autoFullProgressText = "";
+      if (wasRunning && renderNow && latestState) {
+        renderArena(latestState);
+      }
+    }
+
     function updateSubMetaLabel() {
       const seriesCount = (appStatus && appStatus.stl_corpus && appStatus.stl_corpus.series_indexed) || 728;
       document.getElementById("subMeta").textContent =
-        `${seriesFormat} • ${fearlessMode === "HARD" ? "Hard" : "Soft"} Fearless • ${autoOpponentAi ? "Auto AI" : "Manual"} • ${seriesCount} GRID Series`;
+        `GRID PRO TELEMETRY • ${seriesCount} SERIES • ${seriesFormat}`;
+    }
+
+    function syncControlPills() {
+      const sideBtn = document.getElementById("sideToggleBtn");
+      sideBtn.textContent = c9Side === "BLUE" ? "BLUE SIDE" : "RED SIDE";
+      sideBtn.className = "ctrl-btn " + (c9Side === "BLUE" ? "side-blue" : "side-red");
+
+      const isHard = fearlessMode === "HARD";
+      document.getElementById("fearlessSwitchLbl").textContent = isHard ? "HARD FEARLESS" : "SOFT FEARLESS";
+      document.getElementById("fearlessSwitchTrack").classList.toggle("on", isHard);
+      document.getElementById("fmode_HARD").classList.toggle("active", isHard);
+      document.getElementById("fmode_SOFT").classList.toggle("active", !isHard);
+
+      document.getElementById("fmt_BO3").classList.toggle("active", seriesFormat === "BO3");
+      document.getElementById("fmt_BO5").classList.toggle("active", seriesFormat === "BO5");
+      document.getElementById("ai_AUTO").classList.toggle("active", autoOpponentAi);
+      document.getElementById("ai_MANUAL").classList.toggle("active", !autoOpponentAi);
     }
 
     function clearPendingAi() {
@@ -1193,7 +2006,7 @@
       clearPendingAi();
       autoFullSimResult = null;
       c9Side = c9Side === "BLUE" ? "RED" : "BLUE";
-      document.getElementById("sideToggleBtn").textContent = c9Side === "BLUE" ? "Side: Blue" : "Side: Red";
+      syncControlPills();
       draftActions = [];
       clearPreviewSelection();
       refreshArena();
@@ -1203,13 +2016,12 @@
       stopAutoFullSimulation();
       clearPendingAi();
       seriesFormat = fmt === "BO3" ? "BO3" : "BO5";
-      document.getElementById("fmt_BO3").classList.toggle("active", seriesFormat === "BO3");
-      document.getElementById("fmt_BO5").classList.toggle("active", seriesFormat === "BO5");
       const maxIdx = seriesFormat === "BO3" ? 2 : 4;
       if (activeGameIndex > maxIdx) {
         activeGameIndex = maxIdx;
         draftActions = [];
       }
+      syncControlPills();
       updateSubMetaLabel();
       renderMatchTabs();
       refreshArena();
@@ -1220,9 +2032,7 @@
       clearPendingAi();
       autoFullSimResult = null;
       fearlessMode = mode === "SOFT" ? "SOFT" : "HARD";
-      document.getElementById("fmode_HARD").classList.toggle("active", fearlessMode === "HARD");
-      document.getElementById("fmode_SOFT").classList.toggle("active", fearlessMode === "SOFT");
-      document.getElementById("quickModeBtn").textContent = fearlessMode === "HARD" ? "Hard" : "Soft";
+      syncControlPills();
       updateSubMetaLabel();
       renderMatchTabs();
       refreshArena();
@@ -1230,10 +2040,14 @@
 
     function setAutoAi(flag) {
       autoOpponentAi = Boolean(flag);
-      document.getElementById("ai_AUTO").classList.toggle("active", autoOpponentAi);
-      document.getElementById("ai_MANUAL").classList.toggle("active", !autoOpponentAi);
-      updateSubMetaLabel();
+      syncControlPills();
       if (autoOpponentAi) maybeTriggerOpponentAi();
+    }
+
+    function toggleHideLocked() {
+      hideLocked = !hideLocked;
+      document.getElementById("hideLockedTrack").classList.toggle("on", hideLocked);
+      renderPortraitGrid();
     }
 
     function setAdvisorTab(tab) {
@@ -1254,7 +2068,7 @@
         const btn = document.createElement("button");
         btn.className = "g-pill" + (i === activeGameIndex ? " active" : "");
         const locks = Math.min(i, maxAvail) * perGame;
-        btn.textContent = i === 0 ? "G1" : `G${i + 1} (${locks}🔒)`;
+        btn.textContent = i === 0 ? "G1" : `G${i + 1} • ${locks}`;
         btn.onclick = () => switchBo5Game(i);
         box.appendChild(btn);
       }
@@ -1283,7 +2097,6 @@
     function selectGridPreview(champObj) {
       if (!latestState || latestState.turn.complete) return;
       if (autoOpponentAi && latestState.turn.actor === "OPPONENT") return;
-      // Tapping the same selected tile a second time locks it immediately!
       if (previewChampId === champObj.id) {
         lockChampion(champObj.id);
         return;
@@ -1291,10 +2104,10 @@
       previewChampId = champObj.id;
       const isBan = latestState.turn.action === "BAN";
       document.getElementById("confirmImg").src = champObj.icon;
-      document.getElementById("confirmTitle").textContent = `${isBan ? "Ban" : "Pick"} ${champObj.name}?`;
+      document.getElementById("confirmTitle").textContent = `${isBan ? "Ban" : "Pick"} ${champObj.name}`;
       document.getElementById("confirmMeta").textContent =
-        `Roles: ${champObj.roles.join("/")} • ${champObj.wr_pct || 51}% Pro Win Rate (Tap again or press Lock In)`;
-      document.getElementById("confirmLockBtn").textContent = isBan ? `✕ Ban ${champObj.name}` : `✓ Lock ${champObj.name}`;
+        `${champObj.roles.join(" / ")} • ${champObj.wr_pct || 51}% Pro Win Rate (Tap again or press Lock In)`;
+      document.getElementById("confirmLockBtn").textContent = isBan ? `Ban ${champObj.name}` : `Lock ${champObj.name}`;
       document.getElementById("confirmBar").classList.add("open");
       renderPortraitGrid();
     }
@@ -1352,7 +2165,6 @@
         return;
       }
 
-      // In Auto-AI mode, rewind cleanly to Cloud9's previous decision turn (removing trailing AI moves + C9's last move)
       let lastC9Idx = -1;
       for (let i = draftActions.length - 1; i >= 0; i--) {
         if (draftActions[i].side === c9Side) {
@@ -1363,7 +2175,6 @@
       if (lastC9Idx >= 0) {
         draftActions = draftActions.slice(0, lastC9Idx);
       } else {
-        // Only Opponent's Turn-0 opening action exists (when Cloud9 is Red Side)
         draftActions = [];
         pauseAutoAiOnce = true;
       }
@@ -1470,7 +2281,7 @@
           if (autoFullRunning) return;
           draftActions.push({ side: mv.side, action: mv.action, champ_id: mv.champ_id });
           await refreshArena();
-        }, 480);
+        }, 460);
       }
     }
 
@@ -1532,8 +2343,7 @@
       const normScope = (scope === "BO3" || scope === "BO5") ? scope : "CURRENT";
       if (normScope === "BO3" || normScope === "BO5") {
         seriesFormat = normScope;
-        document.getElementById("fmt_BO3").classList.toggle("active", seriesFormat === "BO3");
-        document.getElementById("fmt_BO5").classList.toggle("active", seriesFormat === "BO5");
+        syncControlPills();
         updateSubMetaLabel();
         renderMatchTabs();
       }
@@ -1544,7 +2354,7 @@
 
       autoFullRunning = true;
       autoFullScope = normScope;
-      autoFullProgressText = `Calculating optimal ${normScope === "CURRENT" ? "Current Match" : normScope} draft...`;
+      autoFullProgressText = `Computing optimal ${normScope === "CURRENT" ? "Current Match" : normScope} sequence...`;
       if (latestState) renderAdvisorPanel(latestState);
 
       const res = await fetch("/api/draft/auto_simulate", {
@@ -1568,9 +2378,8 @@
         return;
       }
 
-      // Live step-by-step board playback across 1, 3, or 5 matches
-      const stepDelayMs = normScope === "CURRENT" ? 130 : 85;
-      const betweenMatchDelayMs = 460;
+      const stepDelayMs = normScope === "CURRENT" ? 125 : 80;
+      const betweenMatchDelayMs = 420;
       if (normScope !== "CURRENT") {
         customFinishedGames = [];
       }
@@ -1591,7 +2400,7 @@
         activeGameIndex = matchObj.game_number - 1;
         draftActions = matchObj.draft_actions.slice(0, stepCount);
         autoFullProgressText =
-          `Auto-Drafting Game ${matchObj.game_number}${simData.matches.length > 1 ? "/" + simData.matches.length : ""} • Turn ${stepCount}/20`;
+          `SIMULATING G${matchObj.game_number}${simData.matches.length > 1 ? " / G" + simData.matches.length : ""} — STEP ${String(stepCount).padStart(2, "0")} / 20`;
 
         if (stepCount >= 20) {
           customFinishedGames = customFinishedGames.filter(g => g.game !== matchObj.game_number);
@@ -1639,115 +2448,111 @@
     function renderAdvisorPanel(d) {
       const body = document.getElementById("advisorBody");
 
-      // TAB 2: AI Full Auto (1-Tap Current Match / Full Bo3 / Full Bo5 Simulator)
+      // TAB 2: AI FULL AUTO (Horizontal Tactical Rows matching approved JPG)
       if (advisorTab === "wline") {
-        const curLabel = `▶ Auto: Current Match (G${activeGameIndex + 1})`;
-        const ctrlBarHtml = `
-          <div class="auto-ctrl-bar no-print">
+        const curScopeActive = (autoFullSimResult && autoFullSimResult.scope === "CURRENT") || (autoFullRunning && autoFullScope === "CURRENT");
+        const bo3ScopeActive = (autoFullSimResult && autoFullSimResult.scope === "BO3") || (autoFullRunning && autoFullScope === "BO3");
+        const bo5ScopeActive = (autoFullSimResult && autoFullSimResult.scope === "BO5") || (autoFullRunning && autoFullScope === "BO5");
+
+        const toolbarHtml = `
+          <div class="auto-toolbar no-print">
             <div class="auto-btn-group">
-              <button class="auto-run-btn primary-auto ${autoFullRunning && autoFullScope === 'CURRENT' ? 'running' : ''}"
-                      onclick="runAiFullAuto('CURRENT')">
-                ${curLabel}
+              <button class="auto-pill-btn ${curScopeActive ? "active-scope" : ""}" onclick="runAiFullAuto('CURRENT')">
+                Auto: Current Match
               </button>
-              <button class="auto-run-btn ${autoFullRunning && autoFullScope === 'BO3' ? 'running' : ''}"
-                      onclick="runAiFullAuto('BO3')">
-                ▶ Auto: Full Bo3
+              <button class="auto-pill-btn ${bo3ScopeActive ? "active-scope" : ""}" onclick="runAiFullAuto('BO3')">
+                Auto: Full Bo3
               </button>
-              <button class="auto-run-btn ${autoFullRunning && autoFullScope === 'BO5' ? 'running' : ''}"
-                      onclick="runAiFullAuto('BO5')">
-                ▶ Auto: Full Bo5
+              <button class="auto-pill-btn ${bo5ScopeActive ? "active-scope" : ""}" onclick="runAiFullAuto('BO5')">
+                Auto: Full Bo5
               </button>
             </div>
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:12px;">
               ${autoFullRunning ? `
-                <button class="t-btn soft-blue" style="min-height:38px;font-size:12.5px;" onclick="applyCompletedAutoSim(autoFullSimResult)">⚡ Finish Now</button>
-                <button class="t-btn" style="min-height:38px;font-size:12.5px;border-color:var(--opp-border);color:#ffb8c3;" onclick="stopAutoFullSimulation(true)">⏹ Stop</button>
+                <button class="load-board-btn" style="border-color:var(--c9-blue);color:var(--c9-blue-bright);" onclick="applyCompletedAutoSim(autoFullSimResult)">Finish Instant</button>
+                <button class="load-board-btn" style="border-color:var(--red-line);color:#ff989c;" onclick="stopAutoFullSimulation(true)">Stop</button>
               ` : ""}
-              <div class="seg-pair" title="Playback Speed">
-                <button class="seg-btn ${autoPlaySpeed === 'LIVE' ? 'active' : ''}" onclick="setAutoPlaySpeed('LIVE')">Live</button>
-                <button class="seg-btn ${autoPlaySpeed === 'INSTANT' ? 'active' : ''}" onclick="setAutoPlaySpeed('INSTANT')">Instant</button>
+              <div class="speed-text-switch">
+                <button class="spd-opt ${autoPlaySpeed === "LIVE" ? "active" : ""}" onclick="setAutoPlaySpeed('LIVE')">Live</button>
+                <span class="spd-sep">|</span>
+                <button class="spd-opt ${autoPlaySpeed === "INSTANT" ? "active" : ""}" onclick="setAutoPlaySpeed('INSTANT')">Instant</button>
               </div>
             </div>
           </div>
         `;
 
         if (autoFullRunning) {
-          const progBanner = `
-            <div class="auto-summary-strip">
-              <div><strong>⚡ ${autoFullProgressText || "AI Full Auto Running..."}</strong></div>
-              <div style="font-size:12px;color:var(--c9-blue-light);font-weight:700;">Tap ⏹ Stop anytime to take over manually</div>
-            </div>
-          `;
-          body.innerHTML = ctrlBarHtml + progBanner;
+          const rowsDuringRun = (autoFullSimResult && autoFullSimResult.matches)
+            ? autoFullSimResult.matches.map(m => {
+                const isCur = m.game_number - 1 === activeGameIndex;
+                const done = customFinishedGames.some(g => g.game === m.game_number);
+                const statusTxt = done ? "COMPLETED" : (isCur ? "ACTIVE" : "QUEUED");
+                const c9Icons = (m.c9_slots || []).map(s => `<img src="${s.icon}" alt="${s.champ_name}" title="${s.role}: ${s.champ_name}" />`).join("");
+                return `
+                  <div class="sim-row ${isCur ? "active-board" : ""}">
+                    <div class="sim-g-tag">G${m.game_number} • ${statusTxt}</div>
+                    <div class="sim-portraits-wrap">
+                      <div class="sim-mini-5">${done || isCur ? c9Icons : ""}</div>
+                    </div>
+                    <div class="sim-wr-col"><strong>${m.projected_c9_wr}%</strong> C9 WIN PROJ.</div>
+                    <div class="sim-actions-col">
+                      ${isCur ? `<span class="active-draft-pill">${autoFullProgressText || "SIMULATING"}</span>` : ""}
+                    </div>
+                  </div>
+                `;
+              }).join("")
+            : `<div class="telemetry-summary-bar"><strong>${autoFullProgressText}</strong><span>Tap Stop anytime to take manual control</span></div>`;
+
+          body.innerHTML = toolbarHtml + `<div class="sim-rows">${rowsDuringRun}</div>`;
           return;
         }
 
         if (autoFullSimResult && autoFullSimResult.matches && autoFullSimResult.matches.length) {
           const sim = autoFullSimResult;
-          const scopeTitle = sim.scope === "CURRENT"
-            ? `Current Match (Game ${sim.matches[0].game_number}) Full Auto Complete`
-            : `${sim.scope} Full Auto Complete (${sim.matches_simulated} Matches • ${sim.total_turns_simulated} Turns)`;
-
-          const summaryBanner = `
-            <div class="auto-summary-strip">
+          const summaryBar = `
+            <div class="telemetry-summary-bar">
               <div>
-                <strong>✓ ${scopeTitle}</strong>
+                <strong>${sim.scope === "CURRENT" ? `G${sim.matches[0].game_number} SIMULATION COMPLETE` : `${sim.scope} SERIES SIMULATION (${sim.total_turns_simulated} TURNS)`}</strong>
                 &nbsp;•&nbsp;
-                Avg Cloud9 Win Rate: <strong style="color:var(--c9-blue-light);">${sim.average_c9_wr}%</strong>
+                AVG C9 WIN PROB: <strong class="num" style="color:var(--c9-blue-bright);">${sim.average_c9_wr}%</strong>
                 &nbsp;•&nbsp;
-                ${sim.unique_total_picks} Unique Picks (${sim.fearless_mode === "SOFT" ? "Soft" : "Hard"} Fearless)
+                <span class="num">${sim.unique_total_picks} UNIQUE PICKS (${sim.fearless_mode})</span>
               </div>
             </div>
           `;
 
-          const matchCardsHtml = sim.matches.map((m, idx) => {
+          const rowsHtml = sim.matches.map((m, idx) => {
             const isShown = m.game_number - 1 === activeGameIndex && draftActions.length === 20;
-            const c9LineHtml = (m.c9_slots || []).map(s => `
-              <span class="am-chip">
-                <img src="${s.icon}" alt="${s.champ_name}" />
-                ${s.champ_name} (${s.role})
-              </span>
-            `).join("");
-            const oppLineHtml = (m.opp_slots || []).map(s => `
-              <span class="am-chip opp-chip">
-                <img src="${s.icon}" alt="${s.champ_name}" />
-                ${s.champ_name} (${s.role})
-              </span>
-            `).join("");
-            const c9BansHtml = (m.c9_bans || []).map(b => `
-              <span class="am-chip ban-chip">
-                <img src="${b.icon}" alt="${b.name}" />
-                ✕ ${b.name}
-              </span>
-            `).join("");
-            const boardBtn = isShown
-              ? `<div style="font-size:12px;font-weight:800;color:var(--c9-blue-light);text-align:center;padding:6px 0;">● Showing on Board</div>`
-              : `<button class="t-btn soft-blue no-print" style="min-height:38px;width:100%;font-size:12.5px;" onclick="viewSimulatedMatchOnBoard(${idx})">View Game ${m.game_number} on Board</button>`;
+            const c9Mini = (m.c9_slots || []).map(s =>
+              `<img src="${s.icon}" alt="${s.champ_name}" title="C9 ${s.role}: ${s.champ_name}" />`
+            ).join("");
+            const oppMini = (m.opp_slots || []).map(s =>
+              `<img src="${s.icon}" alt="${s.champ_name}" title="${sim.opponent_name} ${s.role}: ${s.champ_name}" />`
+            ).join("");
 
             return `
-              <div class="am-card ${isShown ? 'active-board' : ''}">
-                <div class="am-head">
-                  <span class="am-title">Game ${m.game_number} (${m.fearless_locked_count}🔒)</span>
-                  <span class="am-wr">${m.projected_c9_wr}% C9 Win</span>
+              <div class="sim-row ${isShown ? "active-board" : ""}">
+                <div class="sim-g-tag">G${m.game_number} • ${m.fearless_locked_count} LOCKED</div>
+                <div class="sim-portraits-wrap">
+                  <div class="sim-mini-5">${c9Mini}</div>
+                  <span class="sim-vs-lbl">vs</span>
+                  <div class="sim-mini-5 opp-5">${oppMini}</div>
                 </div>
-                <div class="am-sec-lbl">Cloud9 Kia 5-Role Lineup</div>
-                <div class="am-lineup">${c9LineHtml}</div>
-                <div class="am-sec-lbl">${sim.opponent_name} Lineup</div>
-                <div class="am-lineup">${oppLineHtml}</div>
-                <div class="am-sec-lbl">Cloud9 5 Bans</div>
-                <div class="am-lineup">${c9BansHtml}</div>
-                ${boardBtn}
+                <div class="sim-wr-col"><strong>${m.projected_c9_wr}%</strong> C9 WIN PROJ.</div>
+                <div class="sim-actions-col no-print">
+                  ${isShown ? `<span class="active-draft-pill">ACTIVE BOARD</span>` : ""}
+                  <button class="load-board-btn" onclick="viewSimulatedMatchOnBoard(${idx})">LOAD BOARD</button>
+                </div>
               </div>
             `;
           }).join("");
 
-          body.innerHTML = ctrlBarHtml + summaryBanner + `<div class="auto-match-grid">${matchCardsHtml}</div>`;
+          body.innerHTML = toolbarHtml + summaryBar + `<div class="sim-rows">${rowsHtml}</div>`;
           return;
         }
 
-        const wl = d.live_whole_line || { full_line_wr: d.projected_c9_wr, comp_traits: [], lineup: [], bans: [], next_move: null };
-        const traitsHtml = (wl.comp_traits || []).map(t => `<span class="wline-trait">• ${t}</span>`).join("");
-
+        // Initial preview before clicking Auto
+        const wl = d.live_whole_line || { full_line_wr: d.projected_c9_wr, comp_traits: [], lineup: [], bans: [] };
         const slotsHtml = (wl.lineup || []).map(s => {
           const cls = "wl-slot" + (s.locked ? " locked" : "") + (s.is_next_turn ? " next-turn" : "");
           const clickAttr = (!s.locked && d.turn.action === "PICK" && d.turn.actor === "C9")
@@ -1760,74 +2565,68 @@
               <div class="wl-name">${s.name}</div>
               <div class="wl-player">${s.player}</div>
               <span class="wl-tag">${s.tag}</span>
-              <div class="wl-why">${s.reason}</div>
             </div>
           `;
         }).join("");
 
         const bansHtml = (wl.bans || []).map((b, idx) => {
-          const cls = "wl-ban-chip" + (b.locked ? " locked" : "") + (b.is_next_turn ? " next-turn" : "");
+          const cls = "wl-ban-chip" + (b.locked ? " locked" : "");
           const clickAttr = (!b.locked && d.turn.action === "BAN" && d.turn.actor === "C9")
             ? `onclick="lockChampion('${b.id}')"`
             : "";
           return `
             <span class="${cls}" ${clickAttr}>
               <img src="${b.icon}" alt="${b.name}" />
-              #${idx + 1} ${b.name} (${b.wr_pct}%)
+              B${idx + 1} ${b.name} (${b.wr_pct}%)
             </span>
           `;
         }).join("");
 
-        body.innerHTML = ctrlBarHtml + `
-          <div class="wline-head">
-            <div>
-              <div style="font-size:14px;font-weight:800;color:#fff;margin-bottom:5px;">
-                Live Match Preview — <span style="color:var(--c9-blue-light);">${wl.full_line_wr}% Full-Comp Win Rate</span>
-              </div>
-              <div class="wline-traits">${traitsHtml}</div>
-            </div>
-            <span style="font-size:12px;color:var(--text-secondary);font-weight:700;">Tap Current Match, Bo3, or Bo5 above to auto-run</span>
+        body.innerHTML = toolbarHtml + `
+          <div class="telemetry-summary-bar">
+            <div><strong>PROJECTED 5-ROLE COMPOSITION</strong> &nbsp;•&nbsp; <strong class="num" style="color:var(--c9-blue-bright);">${wl.full_line_wr}% WIN PROB</strong></div>
+            <span>Select Current Match, Full Bo3, or Full Bo5 above to run</span>
           </div>
           <div class="wline-5grid">${slotsHtml}</div>
           <div class="wline-bans">
-            <span style="font-size:11.5px;font-weight:800;color:var(--text-secondary);margin-right:4px;">AI 5-BAN LINE:</span>
+            <span style="font-size:10.5px;font-weight:800;letter-spacing:0.5px;color:var(--text-secondary);margin-right:4px;">PRIORITY BAN SEQUENCE:</span>
             ${bansHtml}
           </div>
         `;
         return;
       }
 
-      // TAB 3: Bo3 / Bo5 Series Plan with VISIBLE Champion Names + WR% (No Hover Needed on iPad!)
+      // TAB 4: Bo3 / Bo5 Plan
       if (advisorTab === "series") {
         const cardsHtml = (d.series_roadmap || []).map(m => {
           const isCur = m.match_number - 1 === activeGameIndex;
           const bansHtml = (m.bans || []).map(b => `
             <span class="rm-pill ban-p">
               <img src="${b.icon}" alt="${b.name}" />
-              ✕ ${b.name} ${b.wr_pct}%
+              ${b.name} ${b.wr_pct}%
             </span>
           `).join("");
           const picksHtml = (m.picks || []).map(p => `
             <span class="rm-pill">
               <img src="${p.icon}" alt="${p.name}" />
-              ${p.name} (${p.role} ${p.wr_pct}%)
+              ${p.name} (${p.role})
             </span>
           `).join("");
           const jumpBtn = !isCur
-            ? `<button class="t-btn soft-blue no-print" style="min-height:38px;width:100%;font-size:12.5px;" onclick="switchBo5Game(${m.match_number - 1});setAdvisorTab('turn');">Tap to Draft Game ${m.match_number}</button>`
-            : `<div style="font-size:12px;color:var(--c9-blue-light);font-weight:800;text-align:center;padding:6px 0;">● Active Game</div>`;
+            ? `<button class="load-board-btn no-print" style="width:100%;" onclick="switchBo5Game(${m.match_number - 1});setAdvisorTab('turn');">LOAD GAME ${m.match_number}</button>`
+            : `<div style="font-size:10.5px;letter-spacing:0.45px;color:var(--c9-blue-bright);font-weight:700;text-align:center;padding:6px 0;text-transform:uppercase;">ACTIVE MATCH</div>`;
 
           return `
             <div class="rm-card ${isCur ? "current" : ""}">
               <div class="rm-top">
-                <span class="rm-title">Game ${m.match_number} (${m.locked_before}🔒)</span>
-                <span class="rm-wr">${m.projected_wr}% Win</span>
+                <span class="rm-title">G${m.match_number} • ${m.locked_before} LOCKED</span>
+                <span class="rm-wr">${m.projected_wr}% WIN</span>
               </div>
-              <div class="rm-label">3 Target Bans</div>
+              <div class="rm-label">Target Bans</div>
               <div class="rm-named-list">${bansHtml}</div>
-              <div class="rm-label">5 Cloud9 Picks (No Repeats)</div>
+              <div class="rm-label">Cloud9 Rationed Lineup</div>
               <div class="rm-named-list">${picksHtml}</div>
-              <div class="rm-note">• ${m.deny_goal}</div>
+              <div class="rm-note">${m.deny_goal}</div>
               ${jumpBtn}
             </div>
           `;
@@ -1837,7 +2636,7 @@
         return;
       }
 
-      // TAB 2: Highest Win-Rate & Block Opponent
+      // TAB 3: Win-Rate & Deny
       if (advisorTab === "deny") {
         const oa = d.opening_advice || { highest_wr_bans: [], highest_wr_picks: [] };
         const topBans = (oa.highest_wr_bans || []).slice(0, 4).map(b => `
@@ -1845,7 +2644,7 @@
             <img src="${b.icon}" alt="${b.name}" />
             <div>
               <div class="hero-row-name">Ban ${b.name}</div>
-              <div class="hero-row-sub" style="color:#ff9aa9;">${b.wr_pct}% Opp WR (+${b.wr_swing}%)</div>
+              <div class="hero-row-sub" style="color:#ff989c;">${b.wr_pct}% Opp WR (+${b.wr_swing}%)</div>
             </div>
           </div>
         `).join("");
@@ -1872,7 +2671,7 @@
               <div class="deny-step">${dp.tag}</div>
               <div class="deny-heading">${dp.title}</div>
               ${chips ? `<div class="deny-chips">${chips}</div>` : ""}
-              <div class="deny-text">• ${dp.summary}</div>
+              <div class="deny-text">${dp.summary}</div>
             </div>
           `;
         }).join("");
@@ -1880,11 +2679,11 @@
         body.innerHTML = `
           <div class="deny-split">
             <div class="info-box">
-              <h4>Highest-WR Opponent Threats to Ban</h4>
+              <h4>Highest-WR Opponent Threats</h4>
               <div class="hero-list">${topBans}</div>
             </div>
             <div class="info-box">
-              <h4>Highest-WR Cloud9 Picks Across Roles</h4>
+              <h4>Highest-WR Cloud9 Comfort</h4>
               <div class="hero-list">${topPicks}</div>
             </div>
           </div>
@@ -1893,23 +2692,23 @@
         return;
       }
 
-      // TAB 1: Best Move Now (Big Thumb-Tap Cards)
+      // TAB 1: Best Move
       if (d.turn.complete) {
         const bullets = (d.post_summary || []).map(b => `
           <div class="rec-card" style="cursor:default;">
-            <div style="font-size:14px;color:var(--white);font-weight:700;">• ${b}</div>
+            <div style="font-size:13px;color:var(--text-primary);font-weight:600;">${b}</div>
           </div>
         `).join("");
         const nextBtn = d.game_number < d.total_matches
-          ? `<button class="t-btn primary" onclick="advanceToNextBo5Game()">Lock Game ${d.game_number} & Start Game ${d.game_number + 1} (+${fearlessMode === 'SOFT' ? 5 : 10}🔒) →</button>`
-          : `<span class="t-btn soft-blue">${d.series_format} Series Complete</span>`;
+          ? `<button class="ctrl-btn primary" onclick="advanceToNextBo5Game()">Lock G${d.game_number} &amp; Advance to G${d.game_number + 1} (+${fearlessMode === "SOFT" ? 5 : 10} Locked)</button>`
+          : `<span class="ctrl-btn side-blue">${d.series_format} Series Complete</span>`;
 
         body.innerHTML = `
           <div class="rec-grid" style="margin-bottom:12px;">${bullets}</div>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;" class="no-print">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;" class="no-print">
             ${nextBtn}
-            <button class="t-btn soft-blue" onclick="setAdvisorTab('series')">View ${d.series_format} Plan</button>
-            <button class="t-btn" onclick="window.print()">Print Stage Card</button>
+            <button class="ctrl-btn" onclick="setAdvisorTab('series')">View ${d.series_format} Plan</button>
+            <button class="ctrl-btn" onclick="window.print()">Export Stage Brief</button>
           </div>
         `;
         return;
@@ -1921,13 +2720,13 @@
       const topDeny = (d.denial_playbook || [])[0];
 
       const summaryLine = `
-        <div class="at-first-bar">
+        <div class="telemetry-summary-bar">
           <div>
-            <strong>#1 Ban:</strong> ${bestBan ? `${bestBan.name} (${bestBan.wr_pct}% WR)` : "N/A"}
+            <strong>PRIORITY BAN:</strong> ${bestBan ? `${bestBan.name} (${bestBan.wr_pct}% WR)` : "N/A"}
             &nbsp;•&nbsp;
-            <strong>#1 Pick:</strong> ${bestPick ? `${bestPick.name} (${bestPick.wr_pct}% WR)` : "N/A"}
+            <strong>PRIORITY PICK:</strong> ${bestPick ? `${bestPick.name} (${bestPick.wr_pct}% WR)` : "N/A"}
             &nbsp;•&nbsp;
-            <strong>Choke:</strong> ${topDeny ? topDeny.title : "Balanced"}
+            <strong>DENIAL TARGET:</strong> ${topDeny ? topDeny.title : "Balanced"}
           </div>
         </div>
       `;
@@ -1935,21 +2734,21 @@
       const isBan = d.turn.action === "BAN";
       const cardsHtml = (d.top_cards || []).slice(0, 3).map(c => {
         const lis = (c.bullets || []).map(line => `<li>${line}</li>`).join("");
-        const ctaText = isBan ? `Tap to Ban ${c.name}` : `Tap to Pick ${c.name}`;
+        const ctaText = isBan ? `Ban ${c.name}` : `Lock ${c.name}`;
         return `
           <div class="rec-card ${isBan ? "ban-card" : ""}" onclick="lockChampion('${c.id}')">
             <div>
               <div class="rec-top" style="margin-bottom:8px;">
                 <img class="rec-img" src="${c.icon}" alt="${c.name}" />
                 <div>
-                  <span class="rec-pill">${c.badge}</span>
+                  <span class="rec-badge">${c.badge}</span>
                   <div class="rec-name">${c.name}</div>
                   <div class="rec-meta">${c.role}${c.player ? " • " + c.player : ""}</div>
                 </div>
               </div>
               <ul class="rec-points">${lis}</ul>
             </div>
-            <div class="tap-lock-cta">${ctaText}</div>
+            <div class="rec-cta">${ctaText}</div>
           </div>
         `;
       }).join("");
@@ -1965,33 +2764,52 @@
       document.getElementById("leftTower").className = "tower " + (c9IsBlue ? "c9-col" : "opp-col");
       document.getElementById("rightTower").className = "tower " + (c9IsBlue ? "opp-col" : "c9-col");
 
-      document.getElementById("blueTeamName").textContent = c9IsBlue ? "Cloud9 Kia" : d.opponent_name;
-      document.getElementById("redTeamName").textContent = c9IsBlue ? d.opponent_name : "Cloud9 Kia";
-      document.getElementById("fearlessPill").textContent =
-        d.fearless_mode === "SOFT"
-          ? `🔒 ${d.fearless_locked_count} Soft Locked`
-          : `🔒 ${d.fearless_locked_count} Hard Locked`;
+      const oppUpper = (d.opponent_name || "OPPONENT").toUpperCase();
+      const oppCode = makeTeamMonogram(d.opponent_name);
 
-      document.getElementById("wrValueText").textContent = `${d.projected_c9_wr}% (${d.wr_delta})`;
+      document.getElementById("blueTowerTitle").textContent = c9IsBlue
+        ? "CLOUD9 KIA • BLUE SIDE"
+        : `${oppUpper} • BLUE SIDE`;
+      document.getElementById("blueCodePill").textContent = c9IsBlue ? "C9" : oppCode;
+
+      document.getElementById("redTowerTitle").textContent = c9IsBlue
+        ? `${oppUpper} • RED SIDE`
+        : "CLOUD9 KIA • RED SIDE";
+      document.getElementById("redCodePill").textContent = c9IsBlue ? oppCode : "C9";
+
+      document.getElementById("poolHeadingText").textContent =
+        `CHAMPION POOL • ${(d.available_champions || []).length}`;
+      document.getElementById("fearlessPill").textContent =
+        `${d.fearless_locked_count} ${d.fearless_mode === "SOFT" ? "SOFT" : "HARD"} LOCKED`;
+
+      document.getElementById("wrValueNum").textContent = `${d.projected_c9_wr}%`;
+      const deltaEl = document.getElementById("wrDeltaText");
+      deltaEl.textContent = `(${d.wr_delta})`;
+      deltaEl.className = "wr-delta" + (String(d.wr_delta).startsWith("-") ? " neg" : "");
       document.getElementById("wrFillBar").style.width = `${d.projected_c9_wr}%`;
 
       const banner = document.getElementById("turnBanner");
-      banner.className = "status-strip" + (d.turn.actor === "OPPONENT" ? " opp-turn" : "");
+      banner.className = "telemetry-strip" + (d.turn.actor === "OPPONENT" ? " opp-turn" : "");
       const hl = document.getElementById("turnHeadline");
       const sub = document.getElementById("turnSub");
 
       if (d.turn.complete) {
-        hl.textContent = `Game ${d.game_number} Complete — Cloud9 Win Rate: ${d.projected_c9_wr}%`;
-        sub.textContent = `All 20 picks & bans locked • Tap "Lock Game" below to advance`;
-      } else if (d.turn.actor === "C9") {
-        const verb = d.turn.action === "BAN" ? "Tap 1 Threat to BAN" : "Tap 1 Champion to PICK";
-        hl.textContent = `Cloud9 Turn (${d.turn.phase}) — ${verb}`;
-        sub.textContent = `Step ${d.turn.step_number}/20 • 1-Tap any recommended card below, or select from the portrait grid`;
+        hl.textContent = `GAME ${d.game_number} DRAFT COMPLETE — CLOUD9 WIN PROBABILITY ${d.projected_c9_wr}%`;
+        sub.textContent = `All 20 tournament selections locked • Advance to next match or export stage brief`;
       } else {
-        hl.textContent = autoOpponentAi
-          ? `${d.opponent_name} AI is ${d.turn.action === "BAN" ? "banning" : "picking"}...`
-          : `${d.opponent_name} Turn — Tap to ${d.turn.action}`;
-        sub.textContent = `Step ${d.turn.step_number}/20 (${d.turn.phase})`;
+        const stepPad = String(d.turn.step_number).padStart(2, "0");
+        const phaseUpper = String(d.turn.phase || "").toUpperCase();
+        if (d.turn.actor === "C9") {
+          hl.textContent = `${d.turn.side} ${phaseUpper} — STEP ${stepPad} / 20`;
+          sub.textContent = d.turn.action === "BAN"
+            ? "Select highest win-rate opponent threat to ban or run AI Full Auto"
+            : "Select highest win-rate comfort pick or run AI Full Auto";
+        } else {
+          hl.textContent = `${d.opponent_name.toUpperCase()} ${phaseUpper} — STEP ${stepPad} / 20`;
+          sub.textContent = autoOpponentAi
+            ? `Opponent AI computing ${d.turn.action.toLowerCase()} response...`
+            : `Manual Opponent Mode — select ${d.turn.action.toLowerCase()} from pool`;
+        }
       }
 
       renderBanRow("blueBans", d.blue_bans);
@@ -2014,8 +2832,8 @@
         const b = bans[i];
         slot.className = "ban-slot" + (b ? " filled" : "");
         slot.innerHTML = b
-          ? `<img src="${b.icon}" alt="${b.name}" loading="lazy" />`
-          : `<span class="ban-empty">BAN</span>`;
+          ? `<img src="${b.icon}" alt="${b.name}" title="Banned: ${b.name}" loading="lazy" />`
+          : `<span class="ban-empty">BAN ${i + 1}</span>`;
         box.appendChild(slot);
       }
     }
@@ -2031,24 +2849,33 @@
           : "";
         const avatarHtml = s.picked && s.icon
           ? `<div class="p-avatar"><img src="${s.icon}" alt="${s.champ_name}" /></div>`
-          : `<div class="p-avatar">${s.role}</div>`;
+          : `<div class="p-avatar">${roleIconSvg(s.role)}</div>`;
 
-        let rightPill = "";
+        let rightMetric = "";
+        if (s.picked && s.wr_pct) {
+          rightMetric = `<span class="metric-pill">${s.wr_pct}% WR</span>`;
+        } else if (isOpponentTower && !s.picked && s.pool_state === "THIN") {
+          rightMetric = `<span class="metric-pill">${s.remaining_sa} LEFT</span>`;
+        }
+
+        const headlineText = s.picked
+          ? `${s.player} • ${s.champ_name}`
+          : s.player;
+
+        let bottomLeft = s.picked
+          ? `<span class="p-awaiting">${s.champ_name} Locked</span>`
+          : `<span class="p-awaiting">Awaiting Pick</span>`;
+
+        if (isOpponentTower && !s.picked && s.pool_state === "PINCHED") {
+          bottomLeft = `<span class="pinch-tag">POOL PINCH: ${s.remaining_sa} LEFT</span>`;
+        }
+
         let threatsHtml = "";
-        if (!isOpponentTower && s.picked && s.wr_pct) {
-          rightPill = `<span class="badge-mini badge-wr">${s.wr_pct}% WR</span>`;
-        } else if (isOpponentTower && !s.picked) {
-          if (s.pool_state === "PINCHED") {
-            rightPill = `<span class="badge-mini badge-pinch">Pool: ${s.remaining_sa} Left!</span>`;
-          } else if (s.pool_state === "THIN") {
-            rightPill = `<span class="badge-mini badge-wr">${s.remaining_sa} Left</span>`;
-          }
-          if (s.top_threats && s.top_threats.length) {
-            const btns = s.top_threats.map(t =>
-              `<button onclick="lockChampion('${t.id}')" aria-label="Ban ${t.name}"><img src="${t.icon}" alt="${t.name}" /></button>`
-            ).join("");
-            threatsHtml = `<div class="threat-minis">${btns}</div>`;
-          }
+        if (isOpponentTower && !s.picked && s.top_threats && s.top_threats.length) {
+          const btns = s.top_threats.map(t =>
+            `<button onclick="lockChampion('${t.id}')" title="Deny ${t.name}" aria-label="Ban ${t.name}"><img src="${t.icon}" alt="${t.name}" /></button>`
+          ).join("");
+          threatsHtml = `<div class="threat-minis">${btns}</div>`;
         }
 
         card.innerHTML = `
@@ -2056,12 +2883,12 @@
           ${avatarHtml}
           <div class="p-info">
             <div class="p-top-line">
-              <span class="role-tag">${s.role}</span>
-              ${rightPill}
+              <span class="role-label">${roleIconSvg(s.role)} ${s.role}</span>
+              ${rightMetric}
             </div>
-            <div class="p-champ ${s.picked ? "" : "waiting"}">${s.picked ? s.champ_name : "Waiting..."}</div>
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px;">
-              <span class="p-player">${s.player}</span>
+            <div class="p-headline">${headlineText}</div>
+            <div class="p-subline">
+              ${bottomLeft}
               ${threatsHtml}
             </div>
           </div>
@@ -2073,7 +2900,6 @@
     function renderPortraitGrid() {
       if (!latestState) return;
       const q = (document.getElementById("champSearch").value || "").trim().toLowerCase();
-      const hideLocked = document.getElementById("hideLockedChk").checked;
       const grid = document.getElementById("portraitGrid");
       grid.innerHTML = "";
 
@@ -2091,7 +2917,7 @@
 
         let badgeHtml = "";
         if (c.status === "FEARLESS_LOCKED") {
-          badgeHtml = `<span class="tile-badge tb-lock">🔒 ${c.locked_by_game || "LOCK"}</span>`;
+          badgeHtml = `<span class="tile-badge tb-lock">${c.locked_by_game || "LOCKED"}</span>`;
         } else if (c.status === "BANNED") {
           badgeHtml = `<span class="tile-badge tb-ban">BANNED</span>`;
         } else if (c.status === "PICKED_C9" || c.status === "PICKED_OPP") {
@@ -2155,12 +2981,7 @@
         if (saved.side === "RED" || saved.side === "BLUE") c9Side = saved.side;
       }
 
-      document.getElementById("fmt_BO3").classList.toggle("active", seriesFormat === "BO3");
-      document.getElementById("fmt_BO5").classList.toggle("active", seriesFormat === "BO5");
-      document.getElementById("fmode_HARD").classList.toggle("active", fearlessMode === "HARD");
-      document.getElementById("fmode_SOFT").classList.toggle("active", fearlessMode === "SOFT");
-      document.getElementById("quickModeBtn").textContent = fearlessMode === "HARD" ? "Hard" : "Soft";
-      document.getElementById("sideToggleBtn").textContent = c9Side === "BLUE" ? "Side: Blue" : "Side: Red";
+      syncControlPills();
       updateSubMetaLabel();
 
       const defaultOpp = (saved && saved.opp && [...sel.options].some(o => o.value === saved.opp))
