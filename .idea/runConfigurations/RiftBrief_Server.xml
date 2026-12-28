@@ -1,5 +1,10 @@
 <component name="ProjectRunConfigurationManager">
   <configuration default="false" name="RiftBrief Server" type="PythonConfigurationType" factoryName="Python">
+    <module name="c9-riftbrief" />
+    <option name="PARENT_ENVS" value="true" />
+    <option name="IS_MODULE_SDK" value="true" />
+    <option name="ADD_CONTENT_ROOTS" value="true" />
+    <option name="ADD_SOURCE_ROOTS" value="true" />
     <option name="SCRIPT_NAME" value="$PROJECT_DIR$/server.py" />
     <option name="PARAMETERS" value="--port 8788" />
     <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />

@@ -1,6 +1,11 @@
 """Normalized League of Legends pro dataset & champion metadata (fallback snapshot)."""
 
-from engine.ddragon_map import SLUG_TO_DDRAGON_ID, champ_icon_url, champ_splash_url
+from engine.ddragon_map import (
+    SLUG_TO_DDRAGON_ID,
+    champ_display_name,
+    champ_icon_url,
+    champ_splash_url,
+)
 
 ROLES = ["TOP", "JGL", "MID", "BOT", "SUP"]
 
@@ -94,7 +99,7 @@ for _slug, _dd_name in sorted(SLUG_TO_DDRAGON_ID.items()):
     else:
         _base = {
             "id": _slug,
-            "name": _dd_name,
+            "name": champ_display_name(_slug),
             "roles": _EXTRA_ROLE_DEFAULTS.get(_slug, ["MID"]),
             "tags": [],
             "counters": [],

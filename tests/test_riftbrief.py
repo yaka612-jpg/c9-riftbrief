@@ -3,7 +3,11 @@
 import json
 import shutil
 import subprocess
+import threading
 import unittest
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 from engine.fearless_engine import (
@@ -14,8 +18,9 @@ from engine.fearless_engine import (
     compute_fearless_locked,
 )
 from engine.grid_client import GridClient
-from engine.pro_dataset import OPPONENT_PROFILES
+from engine.pro_dataset import CHAMP_BY_ID, OPPONENT_PROFILES
 from engine.stl_loader import C9_TEAM_ID, StlGridCorpus
+from server import RiftBriefHandler
 
 
 class RiftBriefBlueprintBTests(unittest.TestCase):
@@ -315,6 +320,170 @@ class RiftBriefBlueprintBTests(unittest.TestCase):
         self.assertEqual(out["turns"], 100)
         self.assertEqual(out["totalPicks"], 50)
         self.assertEqual(out["uniquePicks"], 50)
+
+    def test_deep_5_game_step_invariants_python_and_standalone_js(self):
+        for opp_key in ("tl_lta", "fly_lta"):
+            prev = []
+            for g in range(1, 6):
+                actions = []
+                for _ in range(20):
+                    st = analyze_fearless_draft(
+                        opponent_id=opp_key,
+                        previous_games=prev,
+                        c9_side="BLUE",
+                        draft_actions=actions,
+                        series_format="BO5",
+                        fearless_mode="HARD",
+                        corpus=None,
+                    )
+                    wl = st["live_whole_line"]
+                    self.assertIsNotNone(st["best_move"])
+                    self.assertEqual(len(wl["lineup"]), 5)
+                    self.assertEqual(len(wl["bans"]), 5)
+                    if st["turn"]["actor"] == "C9":
+                        self.assertEqual(st["best_move"]["id"], wl["next_move"]["id"])
+                        if st["turn"]["action"] == "BAN":
+                            lineup_ids = {s["id"] for s in wl["lineup"]}
+                            self.assertNotIn(st["best_move"]["id"], lineup_ids)
+                    chosen = (
+                        st["best_move"]["id"]
+                        if st["turn"]["actor"] == "C9"
+                        else st["opponent_ai_move"]["champ_id"]
+                    )
+                    actions.append(
+                        {"side": st["turn"]["side"], "action": st["turn"]["action"], "champ_id": chosen}
+                    )
+                fin = analyze_fearless_draft(
+                    opponent_id=opp_key,
+                    previous_games=prev,
+                    c9_side="BLUE",
+                    draft_actions=actions,
+                    series_format="BO5",
+                    fearless_mode="HARD",
+                    corpus=None,
+                )
+                prev.append(
+                    {
+                        "game": g,
+                        "c9_picks": [s["champ_id"] for s in fin["c9_slots"] if s["champ_id"]],
+                        "opp_picks": [s["champ_id"] for s in fin["opp_slots"] if s["champ_id"]],
+                    }
+                )
+
+        node_bin = shutil.which("node") or "/Users/charles/.nvm/versions/node/v22.24.0/bin/node"
+        if Path(node_bin).is_file():
+            js_path = Path(__file__).resolve().parent.parent / "static" / "standalone_demo.js"
+            script = (
+                f"const demo = require({json.dumps(str(js_path))});"
+                "const scout = demo.handle('/api/scouting?opponent=tl_lta');"
+                "const hist = demo.handle('/api/series_history?opponent=tl_lta').games;"
+                "let prev = hist.slice(0, 3); let actions = [];"
+                "for (let i = 0; i < 20; i++) {"
+                "  const st = demo.handle('/api/draft/analyze', {body: JSON.stringify({opponent_id:'tl_lta', previous_games: prev, c9_side:'BLUE', draft_actions: actions, series_format:'BO5', fearless_mode:'HARD'})});"
+                "  if (!st.best_move) throw new Error('null best_move at step ' + (i+1));"
+                "  if (st.live_whole_line.bans.length !== 5 || st.live_whole_line.lineup.length !== 5) throw new Error('bad AI suggestion counts');"
+                "  if (st.turn.actor === 'C9' && st.turn.action === 'BAN' && st.live_whole_line.lineup.some(s => s.id === st.best_move.id)) throw new Error('self-ban conflict');"
+                "  const cid = st.turn.actor === 'C9' ? st.best_move.id : st.opponent_ai_move.champ_id;"
+                "  actions.push({side: st.turn.side, action: st.turn.action, champ_id: cid});"
+                "}"
+                "const stNames = demo.handle('/api/draft/analyze', {body: JSON.stringify({opponent_id:'tl_lta'})}).available_champions;"
+                "const nameMap = Object.fromEntries(stNames.map(c => [c.id, c.name]));"
+                "console.log(JSON.stringify({scoutBullets: scout.headline_bullets.length, lee: nameMap.leesin, mundo: nameMap.drmundo, tf: nameMap.twistedfate}));"
+            )
+            proc = subprocess.run([node_bin, "-e", script], capture_output=True, text=True, check=True)
+            out = json.loads(proc.stdout.strip())
+            self.assertEqual(out["scoutBullets"], 4)
+            self.assertEqual(out["lee"], "Lee Sin")
+            self.assertEqual(out["mundo"], "Dr. Mundo")
+            self.assertEqual(out["tf"], "Twisted Fate")
+
+    def test_display_names_dedup_actions_and_comfort_flex_roles(self):
+        expected_names = {
+            "aurelionsol": "Aurelion Sol",
+            "chogath": "Cho'Gath",
+            "drmundo": "Dr. Mundo",
+            "jarvaniv": "Jarvan IV",
+            "khazix": "Kha'Zix",
+            "kogmaw": "Kog'Maw",
+            "leblanc": "LeBlanc",
+            "leesin": "Lee Sin",
+            "reksai": "Rek'Sai",
+            "tahmkench": "Tahm Kench",
+            "twistedfate": "Twisted Fate",
+        }
+        for slug, disp in expected_names.items():
+            self.assertEqual(CHAMP_BY_ID[slug]["name"], disp)
+
+        # Duplicate and invalid draft_actions should deduplicate and align turn_index cleanly
+        st_dup = analyze_fearless_draft(
+            opponent_id="tl_lta",
+            previous_games=[],
+            c9_side="BLUE",
+            draft_actions=[
+                {"side": "BLUE", "action": "BAN", "champ_id": "invalid_champ"},
+                {"side": "BLUE", "action": "BAN", "champ_id": "azir"},
+                {"side": "BLUE", "action": "BAN", "champ_id": "azir"},
+            ],
+            corpus=None,
+        )
+        self.assertEqual(st_dup["turn"]["index"], 1)
+        self.assertEqual(st_dup["turn"]["side"], "RED")
+        self.assertEqual(len(st_dup["blue_bans"]), 1)
+
+        corpus = StlGridCorpus()
+        if corpus.available:
+            # Verify off-meta comfort pick (Tactical Cassiopeia BOT) lands on BOT instead of MID
+            st_cass = analyze_fearless_draft(
+                opponent_id="47363",
+                previous_games=[],
+                c9_side="BLUE",
+                draft_actions=[
+                    {"side": "BLUE", "action": "BAN", "champ_id": "azir"},
+                    {"side": "RED", "action": "BAN", "champ_id": "vi"},
+                    {"side": "BLUE", "action": "BAN", "champ_id": "ahri"},
+                    {"side": "RED", "action": "BAN", "champ_id": "wukong"},
+                    {"side": "BLUE", "action": "BAN", "champ_id": "yone"},
+                    {"side": "RED", "action": "BAN", "champ_id": "sejuani"},
+                    {"side": "BLUE", "action": "PICK", "champ_id": "cassiopeia"},
+                ],
+                corpus=corpus,
+            )
+            bot_slot = next(s for s in st_cass["c9_slots"] if s["role"] == "BOT")
+            self.assertEqual(bot_slot["champ_id"], "cassiopeia")
+
+            # Verify every selectable opponent has clean 5v5 series history (zero 10-vs-0 Soft Fearless splits)
+            for opp in corpus.list_selectable_opponents():
+                for s in corpus.list_notable_series(opp["id"])[:2]:
+                    hist = corpus.get_series_fearless_history(s["series_id"], opp["id"])
+                    for g in hist:
+                        self.assertEqual(len(g["c9_picks"]), 5)
+                        self.assertEqual(len(g["opp_picks"]), 5)
+
+    def test_http_server_malformed_json_and_path_safety(self):
+        httpd = ThreadingHTTPServer(("127.0.0.1", 0), RiftBriefHandler)
+        port = httpd.server_address[1]
+        t = threading.Thread(target=httpd.serve_forever, daemon=True)
+        t.start()
+        try:
+            for bad_payload in (b"{malformed", b"[]"):
+                req = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/draft/analyze",
+                    data=bad_payload,
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with self.assertRaises(urllib.error.HTTPError) as ctx:
+                    urllib.request.urlopen(req, timeout=3)
+                self.assertEqual(ctx.exception.code, 400)
+                ctx.exception.close()
+
+            with self.assertRaises(urllib.error.HTTPError) as ctx404:
+                urllib.request.urlopen(f"http://127.0.0.1:{port}/../server.py", timeout=3)
+            self.assertEqual(ctx404.exception.code, 404)
+            ctx404.exception.close()
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
 
 
 if __name__ == "__main__":

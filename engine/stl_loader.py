@@ -259,7 +259,7 @@ class StlGridCorpus:
                 continue
             g0 = games[0]
             tids = {g0["team1_id"], g0["team2_id"]}
-            if opponent_id and opponent_id not in tids and C9_TEAM_ID not in tids:
+            if opponent_id and opponent_id not in tids:
                 continue
             has_c9 = C9_TEAM_ID in tids
             has_opp = bool(opponent_id and opponent_id in tids)
@@ -434,13 +434,20 @@ class StlGridCorpus:
         for g in games:
             gnum = int(g["game_number"])
             rosters = self.rosters_by_game.get((series_id, g["game_id"]), [])
+            t1_id, t2_id = g["team1_id"], g["team2_id"]
+            if opponent_id and opponent_id in (t1_id, t2_id):
+                eff_opp_id = opponent_id
+            elif C9_TEAM_ID in (t1_id, t2_id):
+                eff_opp_id = t2_id if t1_id == C9_TEAM_ID else t1_id
+            else:
+                eff_opp_id = t2_id
             c9_side_picks = []
             opp_side_picks = []
             for r in rosters:
                 slug = slugify_champ(r["character_name"].strip())
                 if slug not in self.champ_by_slug:
                     continue
-                if r["team_id"] == opponent_id:
+                if r["team_id"] == eff_opp_id:
                     opp_side_picks.append(slug)
                 else:
                     c9_side_picks.append(slug)

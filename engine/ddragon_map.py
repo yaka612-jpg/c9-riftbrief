@@ -45,6 +45,30 @@ SLUG_TO_DDRAGON_ID = {
     "ziggs": "Ziggs", "zilean": "Zilean", "zoe": "Zoe", "zyra": "Zyra",
 }
 
+SLUG_TO_DISPLAY_NAME = {
+    "aurelionsol": "Aurelion Sol",
+    "chogath": "Cho'Gath",
+    "drmundo": "Dr. Mundo",
+    "jarvaniv": "Jarvan IV",
+    "kaisa": "Kai'Sa",
+    "khazix": "Kha'Zix",
+    "kogmaw": "Kog'Maw",
+    "ksante": "K'Sante",
+    "leblanc": "LeBlanc",
+    "leesin": "Lee Sin",
+    "missfortune": "Miss Fortune",
+    "reksai": "Rek'Sai",
+    "renataglasc": "Renata Glasc",
+    "tahmkench": "Tahm Kench",
+    "twistedfate": "Twisted Fate",
+    "wukong": "Wukong",
+    "xinzhao": "Xin Zhao",
+}
+
+
+def champ_display_name(slug: str) -> str:
+    return SLUG_TO_DISPLAY_NAME.get(slug) or SLUG_TO_DDRAGON_ID.get(slug, slug.title())
+
 
 def champ_icon_url(slug: str) -> str:
     did = SLUG_TO_DDRAGON_ID.get(slug, "Aatrox")

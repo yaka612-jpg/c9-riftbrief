@@ -2224,7 +2224,9 @@
 
     function setAutoAi(flag) {
       autoOpponentAi = Boolean(flag);
+      if (!autoOpponentAi) clearPendingAi();
       syncControlPills();
+      if (latestState) renderAdvisorPanel(latestState);
       if (autoOpponentAi) maybeTriggerOpponentAi();
     }
 
@@ -2374,19 +2376,44 @@
       refreshArena();
     }
 
+    let lockInFlight = false;
+
     async function lockChampion(champId) {
       stopAutoFullSimulation();
+      if (lockInFlight) return;
+      if (!latestState || latestState.turn.complete) return;
+      if (latestState.unavailable_ids.includes(champId)) return;
+      if (draftActions.some(a => a.champ_id === champId)) return;
+      if (draftActions.length !== latestState.turn.index) return;
+      if (autoOpponentAi && latestState.turn.actor === "OPPONENT") return;
+
+      lockInFlight = true;
+      try {
+        clearPreviewSelection();
+        draftActions.push({
+          side: latestState.turn.side,
+          action: latestState.turn.action,
+          champ_id: champId
+        });
+        await refreshArena();
+      } finally {
+        lockInFlight = false;
+      }
+    }
+
+    function handleSuggestedAction(champId, intendedAction) {
       if (!latestState || latestState.turn.complete) return;
       if (latestState.unavailable_ids.includes(champId)) return;
       if (autoOpponentAi && latestState.turn.actor === "OPPONENT") return;
-
-      clearPreviewSelection();
-      draftActions.push({
-        side: latestState.turn.side,
-        action: latestState.turn.action,
-        champ_id: champId
-      });
-      await refreshArena();
+      const normIntent = String(intendedAction || "").toUpperCase() === "BAN" ? "BAN" : "PICK";
+      if (latestState.turn.actor === "C9" && latestState.turn.action === normIntent) {
+        lockChampion(champId);
+        return;
+      }
+      const champObj = (latestState.available_champions || []).find(c => c.id === champId);
+      if (champObj) {
+        selectGridPreview(champObj);
+      }
     }
 
     async function advanceToNextBo5Game() {
@@ -2405,6 +2432,8 @@
     }
 
     async function loadOpponentSeries(oppId) {
+      stopAutoFullSimulation();
+      clearPendingAi();
       const listData = await apiRequest(`/api/series_list?opponent=${encodeURIComponent(oppId)}`);
       const topSeries = (listData.series || [])[0];
       if (topSeries) {
@@ -2458,8 +2487,11 @@
       if (!autoOpponentAi || !latestState || latestState.turn.complete) return;
       if (latestState.turn.actor === "OPPONENT" && latestState.opponent_ai_move) {
         const mv = latestState.opponent_ai_move;
+        const expectedLen = latestState.turn.index;
         aiPendingTimer = setTimeout(async () => {
-          if (autoFullRunning) return;
+          if (autoFullRunning || !autoOpponentAi) return;
+          if (!latestState || latestState.turn.index !== expectedLen) return;
+          if (draftActions.some(a => a.champ_id === mv.champ_id)) return;
           draftActions.push({ side: mv.side, action: mv.action, champ_id: mv.champ_id });
           await refreshArena();
         }, 460);
@@ -2785,7 +2817,7 @@
       if (advisorTab === "deny") {
         const oa = d.opening_advice || { highest_wr_bans: [], highest_wr_picks: [] };
         const topBans = (oa.highest_wr_bans || []).slice(0, 4).map(b => `
-          <div class="hero-row" onclick="lockChampion('${b.id}')">
+          <div class="hero-row" onclick="handleSuggestedAction('${b.id}', 'BAN')">
             <img src="${b.icon}" alt="${b.name}" />
             <div>
               <div class="hero-row-name">Ban ${b.name}</div>
@@ -2795,7 +2827,7 @@
         `).join("");
 
         const topPicks = (oa.highest_wr_picks || []).slice(0, 4).map(p => `
-          <div class="hero-row" onclick="lockChampion('${p.id}')">
+          <div class="hero-row" onclick="handleSuggestedAction('${p.id}', 'PICK')">
             <img src="${p.icon}" alt="${p.name}" />
             <div>
               <div class="hero-row-name">Pick ${p.name}</div>
@@ -2806,7 +2838,7 @@
 
         const denyCards = (d.denial_playbook || []).map(dp => {
           const chips = (dp.targets || []).map(t => `
-            <span class="deny-chip" onclick="lockChampion('${t.id}')">
+            <span class="deny-chip" onclick="handleSuggestedAction('${t.id}', '${t.how}')">
               <img src="${t.icon}" alt="${t.name}" />
               ${t.how} ${t.name}
             </span>
@@ -2860,6 +2892,7 @@
       }
 
       const isBan = d.turn.action === "BAN";
+      const isOppTurn = d.turn.actor === "OPPONENT";
       const best = d.best_move || (d.top_cards || [])[0];
       if (!best) {
         body.innerHTML = `<div class="telemetry-summary-bar"><span>Waiting for next draft step...</span></div>`;
@@ -2867,12 +2900,19 @@
       }
 
       const lis = (best.bullets || []).map(line => `<li>${line}</li>`).join("");
-      const ctaText = isBan ? `Ban ${best.name}` : `Lock ${best.name}`;
+      const ctaText = isOppTurn
+        ? (autoOpponentAi ? "Opponent AI Thinking..." : (isBan ? `Manual Ban ${best.name}` : `Manual Pick ${best.name}`))
+        : (isBan ? `Ban ${best.name}` : `Lock ${best.name}`);
       const splashStyle = best.splash ? `style="background-image:url('${best.splash}')"` : "";
-      const recHeaderTag = isBan ? `#1 RECOMMENDED BAN • ${best.badge}` : `#1 RECOMMENDED PICK • ${best.badge}`;
+      const recHeaderTag = isOppTurn
+        ? `OPPONENT TURN • ${best.badge}`
+        : (isBan ? `#1 RECOMMENDED BAN • ${best.badge}` : `#1 RECOMMENDED PICK • ${best.badge}`);
+      const cardActionAttr = (isOppTurn && autoOpponentAi)
+        ? `style="cursor:default;"`
+        : `onclick="lockChampion('${best.id}')"`;
 
       body.innerHTML = `
-        <div class="best-single-card ${isBan ? "ban-card" : ""}" onclick="lockChampion('${best.id}')">
+        <div class="best-single-card ${isBan ? "ban-card" : ""}" ${cardActionAttr}>
           <div class="best-single-splash" ${splashStyle}></div>
           <div class="best-single-left">
             <img class="best-single-img" src="${best.icon}" alt="${best.name}" />
@@ -3005,7 +3045,7 @@
         let threatsHtml = "";
         if (isOpponentTower && !s.picked && s.top_threats && s.top_threats.length) {
           const btns = s.top_threats.map(t =>
-            `<button onclick="lockChampion('${t.id}')" title="Deny ${t.name}" aria-label="Ban ${t.name}"><img src="${t.icon}" alt="${t.name}" /></button>`
+            `<button onclick="handleSuggestedAction('${t.id}', 'BAN')" title="Deny ${t.name}" aria-label="Ban ${t.name}"><img src="${t.icon}" alt="${t.name}" /></button>`
           ).join("");
           threatsHtml = `<div class="threat-minis">${btns}</div>`;
         }
@@ -3032,12 +3072,19 @@
     function renderPortraitGrid() {
       if (!latestState) return;
       const q = (document.getElementById("champSearch").value || "").trim().toLowerCase();
+      const qNorm = q.replace(/[^a-z0-9]/g, "");
       const grid = document.getElementById("portraitGrid");
       grid.innerHTML = "";
 
       latestState.available_champions.forEach(c => {
         if (roleFilter !== "ALL" && !c.roles.includes(roleFilter)) return;
-        if (q && !c.name.toLowerCase().includes(q)) return;
+        if (q) {
+          const nameLower = c.name.toLowerCase();
+          const nameNorm = nameLower.replace(/[^a-z0-9]/g, "");
+          if (!nameLower.includes(q) && (!qNorm || (!c.id.includes(qNorm) && !nameNorm.includes(qNorm)))) {
+            return;
+          }
+        }
         if (hideLocked && c.unavailable) return;
 
         const tile = document.createElement("div");
@@ -3123,9 +3170,14 @@
       sel.onchange = () => loadOpponentSeries(sel.value);
 
       await loadOpponentSeries(sel.value);
-      if (saved && saved.opp === sel.value && Array.isArray(saved.acts) && saved.acts.length) {
-        activeGameIndex = typeof saved.gIdx === "number" ? saved.gIdx : activeGameIndex;
-        draftActions = saved.acts;
+      if (saved && saved.opp === sel.value) {
+        const maxIdx = seriesFormat === "BO3" ? 2 : 4;
+        if (typeof saved.gIdx === "number") {
+          activeGameIndex = Math.max(0, Math.min(maxIdx, saved.gIdx));
+        }
+        if (Array.isArray(saved.acts) && saved.acts.length) {
+          draftActions = saved.acts;
+        }
         renderMatchTabs();
         await refreshArena();
       }

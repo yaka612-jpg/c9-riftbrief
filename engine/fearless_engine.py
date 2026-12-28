@@ -5,6 +5,7 @@ opponent comfort choke optimization, and non-overlapping Bo3/Bo5 Fearless
 allocation) stays strictly in Python; outputs concise visual cards & bullets.
 """
 
+from itertools import permutations
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from engine.ddragon_map import champ_icon_url, champ_splash_url
@@ -79,28 +80,50 @@ def compute_fearless_locked(
 def _assign_picks_to_roles(
     picked_ids: List[str],
     champ_map: Dict[str, Dict[str, Any]],
+    team_pools: Optional[Dict[str, Dict[str, Any]]] = None,
 ) -> Dict[str, str]:
-    slot_to_cid: Dict[str, str] = {}
-    ordered = sorted(
-        [c for c in picked_ids if c in champ_map],
-        key=lambda cid: len(champ_map[cid].get("roles", ["MID"])),
-    )
-    unplaced: List[str] = []
-    for cid in ordered:
-        placed = False
-        for r in champ_map[cid].get("roles", ["MID"]):
-            if r in ROLES and r not in slot_to_cid:
-                slot_to_cid[r] = cid
-                placed = True
-                break
-        if not placed:
-            unplaced.append(cid)
-    for cid in unplaced:
+    valid = []
+    seen: Set[str] = set()
+    for cid in picked_ids:
+        if cid in champ_map and cid not in seen:
+            valid.append(cid)
+            seen.add(cid)
+        if len(valid) == 5:
+            break
+    if not valid:
+        return {}
+
+    pool_games: Dict[str, Dict[str, int]] = {}
+    if team_pools:
         for r in ROLES:
-            if r not in slot_to_cid:
-                slot_to_cid[r] = cid
-                break
-    return slot_to_cid
+            pool_games[r] = {
+                p["id"]: int(p.get("games", 1))
+                for p in (team_pools.get(r) or {}).get("picks", [])
+                if p.get("id")
+            }
+
+    best_perm: Optional[Tuple[str, ...]] = None
+    best_score = -1e9
+    for perm in permutations(ROLES, len(valid)):
+        sc = 0.0
+        for cid, r in zip(valid, perm):
+            c_roles = champ_map[cid].get("roles", ["MID"])
+            pg = pool_games.get(r, {}).get(cid, 0)
+            if pg > 0 and r in c_roles:
+                sc += 110.0 + min(pg, 20) - (c_roles.index(r) * 3.0)
+            elif pg > 0:
+                sc += 85.0 + min(pg, 20)
+            elif r in c_roles:
+                sc += 60.0 - (c_roles.index(r) * 4.0)
+            else:
+                sc += 5.0
+        if sc > best_score:
+            best_score = sc
+            best_perm = perm
+
+    if not best_perm:
+        return {}
+    return {r: cid for cid, r in zip(valid, best_perm)}
 
 
 def build_macro_scouting_brief(
@@ -158,6 +181,10 @@ def _build_series_roadmap(
             burned_opp.update(c9_p + opp_p)
 
         per_game_lock = 5 if is_soft else 10
+        c9_comp_roles = _assign_picks_to_roles(c9_p[:5], champ_map, c9_pools)
+        ordered_comp_picks = [
+            (r, c9_comp_roles[r]) for r in ROLES if r in c9_comp_roles
+        ]
         roadmap.append(
             {
                 "match_number": m_num,
@@ -180,12 +207,12 @@ def _build_series_roadmap(
                     {
                         "id": cid,
                         "name": champ_map[cid]["name"],
-                        "role": champ_map[cid]["roles"][0],
-                        "player": c9_pools[champ_map[cid]["roles"][0]]["player"],
+                        "role": r,
+                        "player": c9_pools[r]["player"],
                         "icon": champ_map[cid].get("icon", champ_icon_url(cid)),
                         "wr_pct": round(champ_map[cid].get("global_wr", 0.54) * 100),
                     }
-                    for cid in c9_p[:5]
+                    for r, cid in ordered_comp_picks
                 ],
             }
         )
@@ -235,7 +262,7 @@ def _build_series_roadmap(
             match_ban_ids = {b["id"] for b in match_bans}
 
             sim_opp_ids = {cid for cid in (current_opp_picks or []) if cid in champ_map}
-            opp_filled_now = set(_assign_picks_to_roles(list(sim_opp_ids), champ_map).keys())
+            opp_filled_now = set(_assign_picks_to_roles(list(sim_opp_ids), champ_map, opp_pools).keys())
             blocked_now = set(current_in_game_used or set()) | match_pick_ids | match_ban_ids
 
             for r in ROLES:
@@ -463,17 +490,22 @@ def analyze_fearless_draft(
     red_picks: List[str] = []
 
     if draft_actions is not None:
-        for act in draft_actions[:20]:
-            cid = act.get("champ_id", "")
-            if not cid or cid not in champ_map:
+        seen_in_draft: Set[str] = set()
+        valid_idx = 0
+        for act in draft_actions:
+            if valid_idx >= 20 or not isinstance(act, dict):
                 continue
-            side = act.get("side", "BLUE").upper()
-            kind = act.get("action", "BAN").upper()
+            cid = str(act.get("champ_id", ""))
+            if not cid or cid not in champ_map or cid in seen_in_draft:
+                continue
+            seen_in_draft.add(cid)
+            side, kind, _ = PRO_DRAFT_SEQUENCE[valid_idx]
+            valid_idx += 1
             if kind == "BAN":
                 (blue_bans if side == "BLUE" else red_bans).append(cid)
             else:
                 (blue_picks if side == "BLUE" else red_picks).append(cid)
-        turn_index = min(len(draft_actions), 20)
+        turn_index = valid_idx
         c9_picks_list = blue_picks if c9_side_up == "BLUE" else red_picks
         opp_picks_list = red_picks if c9_side_up == "BLUE" else blue_picks
         all_bans = blue_bans + red_bans
@@ -491,8 +523,8 @@ def analyze_fearless_draft(
     c9_unavailable: Set[str] = c9_fearless_locked | in_game_used
     opp_unavailable: Set[str] = opp_fearless_locked | in_game_used
 
-    c9_role_assignment = _assign_picks_to_roles(c9_picks_list, champ_map)
-    opp_role_assignment = _assign_picks_to_roles(opp_picks_list, champ_map)
+    c9_role_assignment = _assign_picks_to_roles(c9_picks_list, champ_map, c9_pools)
+    opp_role_assignment = _assign_picks_to_roles(opp_picks_list, champ_map, opp_pools)
     c9_filled_roles = set(c9_role_assignment.keys())
     opp_filled_roles = set(opp_role_assignment.keys())
 
@@ -615,9 +647,9 @@ def analyze_fearless_draft(
                 }
             )
 
-    if len(ban_candidates) < 4:
+    if len(ban_candidates) < 12:
         for c in sorted(all_champs, key=lambda x: x.get("global_wr", 0.5), reverse=True):
-            if c["id"] not in unavailable and not any(b["id"] == c["id"] for b in ban_candidates):
+            if c["id"] not in opp_unavailable and not any(b["id"] == c["id"] for b in ban_candidates):
                 g_pct = round(c.get("global_wr", 0.52) * 100)
                 ban_candidates.append(
                     {
@@ -635,7 +667,7 @@ def analyze_fearless_draft(
                         "bullet": f"Ban {c['name']} ({g_pct}% Meta WR).",
                     }
                 )
-            if len(ban_candidates) >= 5:
+            if len(ban_candidates) >= 12:
                 break
 
     ban_candidates.sort(key=lambda x: x["score"], reverse=True)
@@ -660,10 +692,11 @@ def analyze_fearless_draft(
             op["id"]: op for op in opp_pools.get(role, {}).get("picks", []) if op["tier"] in ("S", "A")
         }
 
-        for rank_idx, p in enumerate(role_pool[:12]):
+        avail_role_pool = [
+            p for p in role_pool if p["id"] not in c9_unavailable and p["id"] in champ_map
+        ]
+        for rank_idx, p in enumerate(avail_role_pool[:16]):
             cid = p["id"]
-            if cid in c9_unavailable or cid not in champ_map:
-                continue
             champ = champ_map[cid]
             g_wr = champ.get("global_wr", 0.51)
             est_c9_wr = _shrunk_wr(p["wr"], p["games"], g_wr)
@@ -1053,10 +1086,13 @@ def analyze_fearless_draft(
         best_slot: Optional[Dict[str, Any]] = None
         roles_left_after = len(unfilled_c9_roles) - idx_r - 1
 
-        for rank_idx, p in enumerate(role_pool[:16]):
+        avail_line_pool = [
+            p
+            for p in role_pool
+            if p["id"] not in c9_unavailable and p["id"] not in chosen_lineup_ids and p["id"] in champ_map
+        ]
+        for rank_idx, p in enumerate(avail_line_pool[:16]):
             cid = p["id"]
-            if cid in c9_unavailable or cid in chosen_lineup_ids or cid not in champ_map:
-                continue
             ch = champ_map[cid]
             g_wr = ch.get("global_wr", 0.51)
             est_wr = _shrunk_wr(p["wr"], p["games"], g_wr)
@@ -1224,13 +1260,57 @@ def analyze_fearless_draft(
         "next_move": next_line_move,
     }
 
-    # Align the #1 single Best Move card with the live AI Suggestion next move
-    if next_line_move:
+    # Align the #1 single Best Move card with the live AI Suggestion next move (or Opponent expected move)
+    if active_action == "BAN" and turn_info["actor"] == "C9":
+        non_lineup_bans = [b for b in ban_candidates if b["id"] not in chosen_lineup_ids]
+        if non_lineup_bans:
+            top_cards = non_lineup_bans[:3]
+
+    if turn_info["actor"] == "C9" and next_line_move:
         target_pool = ban_candidates if active_action == "BAN" else pick_candidates
         matched_best = next((c for c in target_pool if c["id"] == next_line_move["id"]), None)
+        if not matched_best and next_line_move["id"] in champ_map:
+            n_ch = champ_map[next_line_move["id"]]
+            n_wr = round(n_ch.get("global_wr", 0.52) * 100)
+            matched_best = {
+                "id": next_line_move["id"],
+                "name": n_ch["name"],
+                "role": next_line_move["role"],
+                "player": next_line_move.get("player", opp_name),
+                "wr_pct": n_wr,
+                "wr_swing": 4,
+                "icon": n_ch.get("icon", champ_icon_url(next_line_move["id"])),
+                "splash": n_ch.get("splash", champ_splash_url(next_line_move["id"])),
+                "badge": f"{n_wr}% META WR" if active_action == "BAN" else f"{n_wr}% WR",
+                "score": float(n_wr),
+                "bullets": [f"{n_wr}% Pro Meta Win Rate", "Synced with AI Suggestion plan"],
+                "bullet": next_line_move.get("label", n_ch["name"]),
+            }
         if matched_best:
             top_cards = [matched_best] + [c for c in top_cards if c["id"] != matched_best["id"]]
             top_cards = top_cards[:3]
+    elif turn_info["actor"] == "OPPONENT" and opponent_ai_move:
+        om = opponent_ai_move
+        o_ch = champ_map[om["champ_id"]]
+        o_wr = round(o_ch.get("global_wr", 0.52) * 100)
+        opp_card = {
+            "id": om["champ_id"],
+            "name": om["name"],
+            "role": om["role"],
+            "player": opp_name,
+            "actor": "OPPONENT",
+            "wr_pct": o_wr,
+            "wr_swing": 4,
+            "icon": o_ch.get("icon", champ_icon_url(om["champ_id"])),
+            "splash": o_ch.get("splash", champ_splash_url(om["champ_id"])),
+            "badge": f"EXPECTED OPP {om['action']}",
+            "score": float(o_wr),
+            "bullets": [om["reason"], f"Expected {opp_name} {om['action'].lower()}"],
+            "bullet": f"{opp_name} expected {om['action'].lower()}: {om['name']}.",
+        }
+        top_cards = [opp_card] + [c for c in top_cards if c["id"] != opp_card["id"]]
+        top_cards = top_cards[:3]
+
     best_move = top_cards[0] if top_cards else None
 
     # 8. Multi-Match Bo3 / Bo5 Non-Overlapping Pick/Ban Series Roadmap (Live-Synced with Current Match AI Suggestion)

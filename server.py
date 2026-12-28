@@ -6,6 +6,7 @@ import json
 import mimetypes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import Optional
 from urllib.parse import parse_qs, urlparse
 
 from engine.fearless_engine import (
@@ -33,11 +34,18 @@ class RiftBriefHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
-    def _read_json_body(self) -> dict:
-        length = int(self.headers.get("Content-Length", "0") or 0)
+    def _read_json_body(self) -> Optional[dict]:
+        try:
+            length = int(self.headers.get("Content-Length", "0") or 0)
+        except ValueError:
+            return None
         if length <= 0:
             return {}
-        return json.loads(self.rfile.read(length).decode("utf-8"))
+        try:
+            parsed = json.loads(self.rfile.read(length).decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            return None
+        return parsed if isinstance(parsed, dict) else None
 
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
@@ -126,7 +134,7 @@ class RiftBriefHandler(BaseHTTPRequestHandler):
 
         rel = "index.html" if path in ("/", "") else path.lstrip("/")
         target = (STATIC_DIR / rel).resolve()
-        if not str(target).startswith(str(STATIC_DIR)) or not target.is_file():
+        if not target.is_relative_to(STATIC_DIR) or not target.is_file():
             self._send_json({"error": "Not found"}, status=404)
             return
 
@@ -142,6 +150,9 @@ class RiftBriefHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         parsed = urlparse(self.path)
         body = self._read_json_body()
+        if body is None:
+            self._send_json({"error": "Invalid JSON object payload"}, status=400)
+            return
 
         if parsed.path == "/api/grid/key":
             GRID.set_runtime_key(
@@ -194,7 +205,11 @@ def main() -> None:
     args = parser.parse_args()
 
     httpd = ThreadingHTTPServer((args.host, args.port), RiftBriefHandler)
-    mode = f"745-series STL 2026 GRID corpus ({len(CORPUS.champions)} champs)" if CORPUS.available else "built-in snapshot"
+    mode = (
+        f"{len(CORPUS.games_by_series)}-series STL 2026 GRID corpus ({len(CORPUS.champions)} champs)"
+        if CORPUS.available
+        else "built-in snapshot"
+    )
     print(f"RiftBrief running on http://{args.host}:{args.port} [{mode}]")
     httpd.serve_forever()
 

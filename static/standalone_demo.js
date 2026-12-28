@@ -52,6 +52,26 @@
     ziggs: "Ziggs", zilean: "Zilean", zoe: "Zoe", zyra: "Zyra"
   };
 
+  const SLUG_TO_DISPLAY_NAME = {
+    aurelionsol: "Aurelion Sol",
+    chogath: "Cho'Gath",
+    drmundo: "Dr. Mundo",
+    jarvaniv: "Jarvan IV",
+    kaisa: "Kai'Sa",
+    khazix: "Kha'Zix",
+    kogmaw: "Kog'Maw",
+    ksante: "K'Sante",
+    leblanc: "LeBlanc",
+    leesin: "Lee Sin",
+    missfortune: "Miss Fortune",
+    reksai: "Rek'Sai",
+    renataglasc: "Renata Glasc",
+    tahmkench: "Tahm Kench",
+    twistedfate: "Twisted Fate",
+    wukong: "Wukong",
+    xinzhao: "Xin Zhao"
+  };
+
   const EXTRA_ROLE_DEFAULTS = {
     aatrox: ["TOP"], akali: ["MID", "TOP"], alistar: ["SUP"], amumu: ["JGL", "SUP"],
     anivia: ["MID"], annie: ["MID"], aphelios: ["BOT"], ashe: ["BOT", "SUP"],
@@ -139,7 +159,7 @@
   const CHAMPIONS = Object.keys(SLUG_TO_DDRAGON_ID).sort().map(slug => {
     const base = CURATED_MAP[slug] || {
       id: slug,
-      name: SLUG_TO_DDRAGON_ID[slug],
+      name: SLUG_TO_DISPLAY_NAME[slug] || SLUG_TO_DDRAGON_ID[slug],
       roles: EXTRA_ROLE_DEFAULTS[slug] || ["MID"],
       tags: [],
       counters: [],
@@ -253,31 +273,59 @@
     return map;
   }
 
-  function assignPicksToRoles(pickedIds) {
+  function assignPicksToRoles(pickedIds, teamPools) {
+    const valid = [];
+    const seen = new Set();
+    (pickedIds || []).forEach(cid => {
+      if (CHAMP_BY_ID[cid] && !seen.has(cid) && valid.length < 5) {
+        valid.push(cid);
+        seen.add(cid);
+      }
+    });
+    if (!valid.length) return {};
+
+    const poolGames = {};
+    if (teamPools) {
+      ROLES.forEach(r => {
+        poolGames[r] = {};
+        ((teamPools[r] && teamPools[r].picks) || []).forEach(p => {
+          if (p.id) poolGames[r][p.id] = p.games || 1;
+        });
+      });
+    }
+
+    let bestPerm = null;
+    let bestScore = -1e9;
+    function searchPerm(idx, usedMask, currentPerm, currentScore) {
+      if (idx === valid.length) {
+        if (currentScore > bestScore) {
+          bestScore = currentScore;
+          bestPerm = currentPerm.slice();
+        }
+        return;
+      }
+      const cid = valid[idx];
+      const cRoles = CHAMP_BY_ID[cid].roles || ["MID"];
+      for (let rIdx = 0; rIdx < ROLES.length; rIdx++) {
+        if (usedMask & (1 << rIdx)) continue;
+        const r = ROLES[rIdx];
+        const pg = (poolGames[r] && poolGames[r][cid]) || 0;
+        const pos = cRoles.indexOf(r);
+        let sc = 5;
+        if (pg > 0 && pos >= 0) sc = 110 + Math.min(pg, 20) - pos * 3;
+        else if (pg > 0) sc = 85 + Math.min(pg, 20);
+        else if (pos >= 0) sc = 60 - pos * 4;
+        currentPerm.push(r);
+        searchPerm(idx + 1, usedMask | (1 << rIdx), currentPerm, currentScore + sc);
+        currentPerm.pop();
+      }
+    }
+    searchPerm(0, 0, [], 0);
+
     const slotToCid = {};
-    const ordered = (pickedIds || [])
-      .filter(cid => CHAMP_BY_ID[cid])
-      .sort((a, b) => (CHAMP_BY_ID[a].roles.length - CHAMP_BY_ID[b].roles.length));
-    const unplaced = [];
-    ordered.forEach(cid => {
-      let placed = false;
-      for (const r of CHAMP_BY_ID[cid].roles) {
-        if (ROLES.includes(r) && !slotToCid[r]) {
-          slotToCid[r] = cid;
-          placed = true;
-          break;
-        }
-      }
-      if (!placed) unplaced.push(cid);
-    });
-    unplaced.forEach(cid => {
-      for (const r of ROLES) {
-        if (!slotToCid[r]) {
-          slotToCid[r] = cid;
-          break;
-        }
-      }
-    });
+    if (bestPerm) {
+      valid.forEach((cid, i) => { slotToCid[bestPerm[i]] = cid; });
+    }
     return slotToCid;
   }
 
@@ -316,6 +364,7 @@
         c9P.concat(oppP).forEach(c => { burnedC9.add(c); burnedOpp.add(c); });
       }
       const perGameLock = isSoft ? 5 : 10;
+      const compRoles = assignPicksToRoles(c9P.slice(0, 5), c9Pools);
       roadmap.push({
         match_number: mNum,
         status: "COMPLETED",
@@ -326,10 +375,13 @@
         bans: (gBans.slice(0, 3).length ? gBans.slice(0, 3) : oppP.slice(0, 3)).map(cid => ({
           id: cid, name: CHAMP_BY_ID[cid].name, role: CHAMP_BY_ID[cid].roles[0], icon: CHAMP_BY_ID[cid].icon, wr_pct: 52
         })),
-        picks: c9P.slice(0, 5).map(cid => ({
-          id: cid, name: CHAMP_BY_ID[cid].name, role: CHAMP_BY_ID[cid].roles[0],
-          player: c9Pools[CHAMP_BY_ID[cid].roles[0]].player, icon: CHAMP_BY_ID[cid].icon, wr_pct: 54
-        }))
+        picks: ROLES.filter(r => compRoles[r]).map(r => {
+          const cid = compRoles[r];
+          return {
+            id: cid, name: CHAMP_BY_ID[cid].name, role: r,
+            player: c9Pools[r].player, icon: CHAMP_BY_ID[cid].icon, wr_pct: 54
+          };
+        })
       });
     }
 
@@ -345,7 +397,7 @@
         }));
         const matchBanIds = new Set(matchBans.map(b => b.id));
         const simOppIds = new Set((currentOppPicks || []).filter(cid => CHAMP_BY_ID[cid]));
-        const oppFilledNow = new Set(Object.keys(assignPicksToRoles(Array.from(simOppIds))));
+        const oppFilledNow = new Set(Object.keys(assignPicksToRoles(Array.from(simOppIds), oppPools)));
         const blockedNow = new Set([...Array.from(currentInGameUsed || []), ...matchPickIds, ...matchBanIds]);
 
         ROLES.forEach(r => {
@@ -499,17 +551,20 @@
     const oppFearlessSet = new Set(Object.keys(isSoft ? oppOnlyMap : mutualMap));
 
     const blueBans = [], redBans = [], bluePicks = [], redPicks = [];
-    const draftActions = (body.draft_actions || []).slice(0, 20);
-    draftActions.forEach(act => {
-      const cid = act.champ_id || "";
-      if (!CHAMP_BY_ID[cid]) return;
-      const side = String(act.side || "BLUE").toUpperCase();
-      const kind = String(act.action || "BAN").toUpperCase();
+    const seenInDraft = new Set();
+    let validIdx = 0;
+    (body.draft_actions || []).forEach(act => {
+      if (validIdx >= 20 || !act || typeof act !== "object") return;
+      const cid = String(act.champ_id || "");
+      if (!cid || !CHAMP_BY_ID[cid] || seenInDraft.has(cid)) return;
+      seenInDraft.add(cid);
+      const [side, kind] = PRO_DRAFT_SEQUENCE[validIdx];
+      validIdx += 1;
       if (kind === "BAN") (side === "BLUE" ? blueBans : redBans).push(cid);
       else (side === "BLUE" ? bluePicks : redPicks).push(cid);
     });
 
-    const turnIndex = Math.min(draftActions.length, 20);
+    const turnIndex = validIdx;
     const c9PicksList = c9SideUp === "BLUE" ? bluePicks : redPicks;
     const oppPicksList = c9SideUp === "BLUE" ? redPicks : bluePicks;
     const allBans = blueBans.concat(redBans);
@@ -518,8 +573,8 @@
     const c9Unavailable = new Set([...c9FearlessSet, ...inGameUsed]);
     const oppUnavailable = new Set([...oppFearlessSet, ...inGameUsed]);
 
-    const c9RoleAssign = assignPicksToRoles(c9PicksList);
-    const oppRoleAssign = assignPicksToRoles(oppPicksList);
+    const c9RoleAssign = assignPicksToRoles(c9PicksList, c9Pools);
+    const oppRoleAssign = assignPicksToRoles(oppPicksList, oppPools);
     const c9Filled = new Set(Object.keys(c9RoleAssign));
     const oppFilled = new Set(Object.keys(oppRoleAssign));
 
@@ -581,6 +636,19 @@
         });
       });
     });
+    if (banCandidates.length < 12) {
+      for (const c of CHAMPIONS) {
+        if (!oppUnavailable.has(c.id) && !banCandidates.some(b => b.id === c.id)) {
+          const gPct = Math.round((c.global_wr || 0.52) * 100);
+          banCandidates.push({
+            id: c.id, name: c.name, role: c.roles[0], player: oppName, wr_pct: gPct, wr_swing: 4,
+            icon: c.icon, splash: c.splash, badge: `${gPct}% META WR`,
+            score: gPct, bullets: [`${gPct}% Pro Meta Win Rate`, "Blocks late counter-pick"]
+          });
+        }
+        if (banCandidates.length >= 12) break;
+      }
+    }
     banCandidates.sort((a, b) => b.score - a.score);
 
     const pickCandidates = [];
@@ -598,8 +666,8 @@
       const oppRoleSa = {};
       oppPools[role].picks.forEach(op => { if (op.tier === "S" || op.tier === "A") oppRoleSa[op.id] = op; });
 
-      pool.slice(0, 12).forEach((p, rankIdx) => {
-        if (c9Unavailable.has(p.id) || !CHAMP_BY_ID[p.id]) return;
+      const availPool = pool.filter(p => !c9Unavailable.has(p.id) && CHAMP_BY_ID[p.id]);
+      availPool.slice(0, 16).forEach((p, rankIdx) => {
         const ch = CHAMP_BY_ID[p.id];
         const est = shrunkWr(p.wr, p.games, 0.51);
         const wrPct = Math.round(est * 100);
@@ -650,6 +718,13 @@
         seenRoles.add(c.role);
       }
     });
+    if (topPicks.length < 4) {
+      pickCandidates.forEach(c => {
+        if (topPicks.length < 4 && !topPicks.some(x => x.id === c.id)) {
+          topPicks.push(c);
+        }
+      });
+    }
 
     const denialPlaybook = [];
     const unfilledOppRoles = ROLES.filter(r => !oppFilled.has(r));
@@ -813,6 +888,16 @@
         usedBans.add(bc.id);
       }
     });
+    if (wholeBanLine.length < 5) {
+      for (const c of CHAMPIONS) {
+        if (wholeBanLine.length >= 5) break;
+        if (!oppUnavailable.has(c.id) && !chosenLineupIds.has(c.id) && !usedBans.has(c.id)) {
+          const gPct = Math.round((c.global_wr || 0.52) * 100);
+          wholeBanLine.push({ id: c.id, name: c.name, role: c.roles[0], icon: c.icon, wr_pct: gPct, locked: false, reason: "High-WR flex deny" });
+          usedBans.add(c.id);
+        }
+      }
+    }
 
     let nextMove = null;
     if (!turnInfo.complete && turnInfo.actor === "C9") {
@@ -841,11 +926,34 @@
       next_move: nextMove
     };
 
-    let topCards = (turnInfo.action === "BAN" ? banCandidates : topPicks).slice(0, 3);
-    if (nextMove) {
+    let topCards = (turnInfo.action === "BAN"
+      ? banCandidates.filter(b => !chosenLineupIds.has(b.id))
+      : topPicks
+    ).slice(0, 3);
+    if (turnInfo.actor === "C9" && nextMove) {
       const pool = turnInfo.action === "BAN" ? banCandidates : pickCandidates;
-      const matched = pool.find(c => c.id === nextMove.id);
+      let matched = pool.find(c => c.id === nextMove.id);
+      if (!matched && CHAMP_BY_ID[nextMove.id]) {
+        const nCh = CHAMP_BY_ID[nextMove.id];
+        const nWr = Math.round((nCh.global_wr || 0.52) * 100);
+        matched = {
+          id: nextMove.id, name: nCh.name, role: nextMove.role, player: nextMove.player || oppName,
+          wr_pct: nWr, wr_swing: 4, icon: nCh.icon, splash: nCh.splash,
+          badge: turnInfo.action === "BAN" ? `${nWr}% META WR` : `${nWr}% WR`,
+          score: nWr, bullets: [`${nWr}% Pro Meta Win Rate`, "Synced with AI Suggestion plan"]
+        };
+      }
       if (matched) topCards = [matched].concat(topCards.filter(c => c.id !== matched.id)).slice(0, 3);
+    } else if (turnInfo.actor === "OPPONENT" && opponentAiMove && CHAMP_BY_ID[opponentAiMove.champ_id]) {
+      const oCh = CHAMP_BY_ID[opponentAiMove.champ_id];
+      const oWr = Math.round((oCh.global_wr || 0.52) * 100);
+      const oppCard = {
+        id: opponentAiMove.champ_id, name: opponentAiMove.name, role: opponentAiMove.role,
+        player: oppName, actor: "OPPONENT", wr_pct: oWr, wr_swing: 4,
+        icon: oCh.icon, splash: oCh.splash, badge: `EXPECTED OPP ${opponentAiMove.action}`,
+        score: oWr, bullets: [opponentAiMove.reason, `Expected ${oppName} ${opponentAiMove.action.toLowerCase()}`]
+      };
+      topCards = [oppCard].concat(topCards.filter(c => c.id !== oppCard.id)).slice(0, 3);
     }
 
     const currentGameNum = trimmedPrev.length + 1;
@@ -993,6 +1101,23 @@
           id: p.id, name: p.name, raw_name: p.raw_name, region: p.region, games_count: p.matches_analyzed
         })),
         champion_count: CHAMPIONS.length
+      };
+    }
+    if (path === "/api/scouting") {
+      const oppId = u.searchParams.get("opponent") || "tl_lta";
+      const prof = OPPONENT_PROFILES[oppId] || OPPONENT_PROFILES.tl_lta;
+      return {
+        source: "standalone_web_demo",
+        opponent_id: prof.id,
+        opponent_name: prof.name,
+        matches_analyzed: prof.matches_analyzed,
+        telemetry_games: prof.matches_analyzed,
+        headline_bullets: [
+          { label: "Early Map", detail: "Prioritizes early top Voidgrubs over 1st Drake." },
+          { label: "Draft Focus", detail: "Targets comfort engage Supports and Top tanks early." },
+          { label: "Mid-Game", detail: "Forces river objective fights at 20:00." },
+          { label: "Bo5 Stamina", detail: "Sharp drop-off in Games 4–5 under Fearless locks." }
+        ]
       };
     }
     if (path === "/api/series_list") {

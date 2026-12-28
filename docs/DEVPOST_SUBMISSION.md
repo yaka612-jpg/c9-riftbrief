@@ -63,7 +63,7 @@ Try It Out:
 - **Backend (`server.py` & `engine/`)**: Built a zero-dependency Python 3.14 HTTP server that streams `.jsonl.zst` GRID feeds directly via `compression.zstd` with zero derived files written to disk.
 - **Stage Tablet UI (`static/index.html`)**: Designed an asymmetric Blue-vs-Red tactical arena with `Hide Locked` ON by default, role filters, instant search, and a touch-safe `Lock In` confirm bar.
 - **License-Safe Live Web Demo (`static/standalone_demo.js`)**: Added an open-source standalone browser fallback so judges can test instantly on GitHub Pages with zero proprietary GRID data redistributed.
-- **JetBrains Tooling (`.idea/`, `.junie/guidelines.md`, `.air/cloud/startup.sh`)**: Used JetBrains IDE run/test configurations, Junie project rules, JetBrains Air startup checks, and 11 automated unit tests to keep every iteration fast and verified.
+- **JetBrains Tooling (`.idea/`, `.junie/guidelines.md`, `.air/cloud/startup.sh`)**: Used JetBrains IDE run/test configurations, Junie project rules, JetBrains Air startup checks, and 14 automated unit tests to keep every iteration fast and verified.
 
 ## Challenges We Ran Into
 
@@ -74,7 +74,7 @@ Try It Out:
 ## Accomplishments That We're Proud Of
 
 - Zero-clutter stage UX where every recommendation reads like a real assistant coach speaking in one short sentence.
-- Full 100-turn Hard Fearless Bo5 simulation verified across 50 unique champions with 11/11 passing unit tests.
+- Full 100-turn Hard Fearless Bo5 simulation verified across 50 unique champions with 14/14 passing unit tests.
 - Instant 1-click browser demo on GitHub Pages plus zero-dependency local execution on the full 728-series GRID dataset.
 
 ## What We Learned
