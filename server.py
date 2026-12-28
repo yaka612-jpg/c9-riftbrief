@@ -153,6 +153,7 @@ class RiftBriefHandler(BaseHTTPRequestHandler):
                 opp_picks=body.get("opp_picks"),
                 c9_side=str(body.get("c9_side", "BLUE")),
                 draft_actions=body.get("draft_actions"),
+                series_format=str(body.get("series_format", "BO5")),
                 corpus=CORPUS,
             )
             self._send_json(result)

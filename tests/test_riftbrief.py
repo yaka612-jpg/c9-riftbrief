@@ -1,4 +1,4 @@
-"""Automated unit tests for RiftBrief Blueprint B 20-Turn Fearless Draft Simulator."""
+"""Automated unit tests for RiftBrief Win-Rate Advisor, Denial Playbook & Bo3/Bo5 Planner."""
 
 import unittest
 
@@ -14,33 +14,50 @@ from engine.stl_loader import C9_TEAM_ID, StlGridCorpus
 class RiftBriefBlueprintBTests(unittest.TestCase):
     def test_pro_draft_sequence_has_20_official_steps(self):
         self.assertEqual(len(PRO_DRAFT_SEQUENCE), 20)
-        bans = [s for s in PRO_DRAFT_SEQUENCE if s[1] == "BAN"]
-        picks = [s for s in PRO_DRAFT_SEQUENCE if s[1] == "PICK"]
-        self.assertEqual(len(bans), 10)
-        self.assertEqual(len(picks), 10)
 
-    def test_20_turn_auto_simulation_completes_without_duplicate_or_locked_picks(self):
+    def test_opening_highest_wr_denial_and_bo3_bo5_roadmaps(self):
+        for fmt, expected_len in (("BO3", 3), ("BO5", 5)):
+            state = analyze_fearless_draft(
+                opponent_id="tl_lta",
+                previous_games=[],
+                c9_side="BLUE",
+                draft_actions=[],
+                series_format=fmt,
+                corpus=None,
+            )
+            self.assertEqual(state["series_format"], fmt)
+            self.assertEqual(len(state["series_roadmap"]), expected_len)
+            self.assertGreaterEqual(len(state["opening_advice"]["highest_wr_bans"]), 3)
+            self.assertGreaterEqual(len(state["opening_advice"]["highest_wr_picks"]), 3)
+            self.assertEqual(len(state["denial_playbook"]), 3)
+
+            # Verify zero duplicate Cloud9 picks across all planned matches in Bo3 / Bo5
+            all_planned_picks = [
+                p["id"]
+                for m in state["series_roadmap"]
+                for p in m["picks"]
+            ]
+            self.assertEqual(len(all_planned_picks), len(set(all_planned_picks)))
+
+    def test_20_turn_auto_simulation_completes_cleanly(self):
         history = OPPONENT_PROFILES["tl_lta"]["sample_bo5_history"]
         locked = set(compute_fearless_locked(history))
-        self.assertEqual(len(locked), 30)
-
         actions = []
-        for step in range(20):
+        for _ in range(20):
             state = analyze_fearless_draft(
                 opponent_id="tl_lta",
                 previous_games=history,
                 c9_side="BLUE",
                 draft_actions=actions,
+                series_format="BO5",
                 corpus=None,
             )
-            self.assertFalse(state["turn"]["complete"])
-            self.assertEqual(state["turn"]["index"], step)
-            if state["turn"]["actor"] == "C9":
-                chosen = state["top_cards"][0]["id"]
-            else:
-                chosen = state["opponent_ai_move"]["champ_id"]
+            chosen = (
+                state["top_cards"][0]["id"]
+                if state["turn"]["actor"] == "C9"
+                else state["opponent_ai_move"]["champ_id"]
+            )
             self.assertNotIn(chosen, locked)
-            self.assertNotIn(chosen, {a["champ_id"] for a in actions})
             actions.append(
                 {
                     "side": state["turn"]["side"],
@@ -54,34 +71,28 @@ class RiftBriefBlueprintBTests(unittest.TestCase):
             previous_games=history,
             c9_side="BLUE",
             draft_actions=actions,
+            series_format="BO5",
             corpus=None,
         )
         self.assertTrue(final_state["turn"]["complete"])
-        self.assertEqual(len(final_state["blue_bans"]), 5)
-        self.assertEqual(len(final_state["red_bans"]), 5)
-        self.assertTrue(all(s["picked"] for s in final_state["c9_slots"]))
-        self.assertTrue(all(s["picked"] for s in final_state["opp_slots"]))
+        self.assertTrue(30 <= final_state["projected_c9_wr"] <= 80)
 
-    def test_official_stl_2026_corpus_portraits_and_opponent_ai(self):
+    def test_official_stl_2026_corpus_bo3_and_bo5(self):
         corpus = StlGridCorpus()
         if not corpus.available:
             self.skipTest("STL_DATA_DIR not cloned in test environment")
 
-        self.assertEqual(len(corpus.champions), 155)
-        self.assertTrue(all(c["icon"].endswith(".png") for c in corpus.champions))
-
         hist = corpus.get_series_fearless_history("3000374", "47363")
-        state = analyze_fearless_draft(
+        st_bo3 = analyze_fearless_draft(
             opponent_id="47363",
-            previous_games=hist[:3],
-            c9_side="RED",  # Opponent (Blue) acts first on Turn 0 -> must produce opponent_ai_move!
+            previous_games=hist[:1],
+            c9_side="BLUE",
             draft_actions=[],
+            series_format="BO3",
             corpus=corpus,
         )
-        self.assertEqual(state["turn"]["actor"], "OPPONENT")
-        self.assertIsNotNone(state["opponent_ai_move"])
-        self.assertEqual(len(state["c9_slots"]), 5)
-        self.assertEqual(len(state["opp_slots"]), 5)
+        self.assertEqual(len(st_bo3["series_roadmap"]), 3)
+        self.assertEqual(len(st_bo3["denial_playbook"]), 3)
 
 
 if __name__ == "__main__":

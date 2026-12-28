@@ -115,6 +115,9 @@ class StlGridCorpus:
         self.player_champ_stats: Dict[str, Dict[str, Dict[str, int]]] = defaultdict(
             lambda: defaultdict(lambda: {"games": 0, "wins": 0})
         )
+        self.global_champ_stats: Dict[str, Dict[str, int]] = defaultdict(
+            lambda: {"games": 0, "wins": 0}
+        )
         self.player_role_votes: Dict[str, Counter] = defaultdict(Counter)
         self.player_names: Dict[str, str] = {}
         self.series_index: Dict[str, Dict[str, Any]] = {}
@@ -200,10 +203,19 @@ class StlGridCorpus:
                 self.rosters_by_game[key].append(row)
                 st = self.player_champ_stats[pid][cslug]
                 st["games"] += 1
+                gst = self.global_champ_stats[cslug]
+                gst["games"] += 1
                 if row["team_id"] == winner_tid:
                     st["wins"] += 1
+                    gst["wins"] += 1
                 primary_role = CHAMP_ROLE_HINTS.get(cname, ["MID"])[0]
                 self.player_role_votes[pid][primary_role] += 1
+
+        for row in self.champions:
+            gst = self.global_champ_stats.get(row["id"], {"games": 0, "wins": 0})
+            g_cnt = gst["games"]
+            row["global_wr"] = round((gst["wins"] + 2.5) / (g_cnt + 5.0), 3) if g_cnt else 0.50
+            row["pro_games"] = g_cnt or row.get("pro_games", 0)
 
     def list_selectable_opponents(self) -> List[Dict[str, Any]]:
         """Return LCS / LTA rivals first, followed by major LCK & LEC teams."""
