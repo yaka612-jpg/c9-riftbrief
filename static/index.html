@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RiftBrief — Cloud9 LoL Macro Scout & Bo5 Fearless Draft</title>
+  <style>
+    :root {
+      --bg: #070d17;
+      --panel: #0f1928;
+      --panel-alt: #132136;
+      --border: #1f3554;
+      --c9: #00aeef;
+      --c9-soft: rgba(0, 174, 239, 0.14);
+      --red: #ff5c77;
+      --red-soft: rgba(255, 92, 119, 0.14);
+      --amber: #ffb547;
+      --green: #2ee59d;
+      --text: #eaf3ff;
+      --muted: #8fa9c7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 18px 22px 40px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .badge-c9 {
+      background: var(--c9);
+      color: #03101c;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      letter-spacing: 0.4px;
+    }
+    h1 { font-size: 20px; font-weight: 700; }
+    .sub { color: var(--muted); font-size: 13px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select, input, button {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 11px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--c9);
+      color: #04121f;
+      border-color: var(--c9);
+      font-weight: 700;
+    }
+    button:hover { filter: brightness(1.1); }
+    .grid-pill {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--c9-soft);
+      color: var(--c9);
+      border: 1px solid rgba(0, 174, 239, 0.35);
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 1.05fr 1.25fr;
+      gap: 16px;
+    }
+    @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 15px 16px;
+      margin-bottom: 14px;
+    }
+    .card h2 {
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--c9);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    ul.bullets { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    ul.bullets li {
+      background: var(--panel-alt);
+      border-left: 3px solid var(--c9);
+      padding: 8px 11px;
+      border-radius: 6px;
+      font-size: 13.5px;
+    }
+    ul.bullets li.warn { border-left-color: var(--amber); }
+    ul.bullets li.crit { border-left-color: var(--red); background: var(--red-soft); }
+    ul.bullets li.good { border-left-color: var(--green); }
+    .tag-label { font-weight: 700; color: #fff; margin-right: 6px; }
+    .slots-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .slot-box {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .slot-box h3 { font-size: 12.5px; margin-bottom: 7px; color: var(--muted); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 28px; }
+    .chip {
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 5px;
+      background: #1b2f4b;
+      border: 1px solid #2b4973;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+    .chip.c9 { background: var(--c9-soft); border-color: var(--c9); color: #bff0ff; }
+    .chip.opp { background: var(--red-soft); border-color: var(--red); color: #ffd1d9; }
+    .chip.locked { opacity: 0.45; text-decoration: line-through; cursor: not-allowed; }
+    .mode-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .mode-btn.active { outline: 2px solid var(--c9); background: var(--c9-soft); font-weight: 700; }
+    .champ-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 215px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .drawer {
+      display: none;
+      margin-bottom: 14px;
+    }
+    .drawer.open { display: block; }
+    @media print {
+      body { background: #fff; color: #111; padding: 0; }
+      .no-print { display: none !important; }
+      .card { border: 1px solid #ccc; background: #fff; break-inside: avoid; }
+      ul.bullets li { background: #f7f9fc; color: #111; }
+      .tag-label, h1, .card h2 { color: #000; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="badge-c9">CLOUD9 LoL</span>
+      <div>
+        <h1>RiftBrief — Macro Scout & Bo5 Fearless Draft</h1>
+        <div class="sub">1-page bullet brief for stage coaches • GRID GraphQL + Bo5 Fearless pinch radar</div>
+      </div>
+    </div>
+    <div class="controls no-print">
+      <span id="gridStatusPill" class="grid-pill">GRID: Snapshot Ready</span>
+      <select id="opponentSelect"></select>
+      <select id="gameSelect">
+        <option value="0">Game 1 (0 Fearless Locks)</option>
+        <option value="1">Game 2 (10 Fearless Locks)</option>
+        <option value="2">Game 3 (20 Fearless Locks)</option>
+        <option value="3" selected>Game 4 (30 Fearless Locks)</option>
+      </select>
+      <select id="sideSelect">
+        <option value="BLUE">Cloud9: Blue Side</option>
+        <option value="RED">Cloud9: Red Side</option>
+      </select>
+      <button onclick="toggleGridDrawer()">GRID API</button>
+      <button class="primary" onclick="window.print()">Print 1-Page Stage Card</button>
+    </div>
+  </header>
+
+  <section id="gridDrawer" class="card drawer no-print">
+    <h2>GRID Esports GraphQL Connection</h2>
+    <div class="controls" style="margin-bottom:10px;">
+      <input id="gridKeyInput" type="password" placeholder="Paste GRID x-api-key (kept on local server)" style="min-width:280px;" />
+      <select id="gridTierSelect">
+        <option value="open">Open Access (api-op.grid.gg)</option>
+        <option value="commercial">Hackathon / Full (api.grid.gg)</option>
+      </select>
+      <button class="primary" onclick="saveGridKey()">Connect & Pull LoL Series</button>
+    </div>
+    <ul id="gridSeriesList" class="bullets"></ul>
+  </section>
+
+  <div class="layout">
+    <div>
+      <section class="card">
+        <h2>
+          <span>Opponent Macro Scouting (4 Stage Bullets)</span>
+          <span id="matchesBadge" class="sub"></span>
+        </h2>
+        <ul id="macroBullets" class="bullets"></ul>
+      </section>
+
+      <section class="card">
+        <h2>
+          <span>Fearless Role Pinch Radar</span>
+          <span id="gameBadge" class="sub"></span>
+        </h2>
+        <ul id="pinchBullets" class="bullets"></ul>
+      </section>
+
+      <section class="card">
+        <h2><span>Top 3 Recommended Bans</span></h2>
+        <ul id="banBullets" class="bullets"></ul>
+      </section>
+    </div>
+
+    <div>
+      <section class="card">
+        <h2>
+          <span>Top 4 Next Cloud9 Picks</span>
+          <button class="no-print" onclick="resetCurrentDraft()" style="padding:3px 9px;font-size:12px;">Reset Current Game</button>
+        </h2>
+        <ul id="pickBullets" class="bullets" style="margin-bottom:10px;"></ul>
+        <ul id="compBullets" class="bullets"></ul>
+      </section>
+
+      <section class="card">
+        <h2>
+          <span>Live Bo5 Fearless Draft Board</span>
+          <span id="lockedCountBadge" class="sub"></span>
+        </h2>
+
+        <div class="slot-box" style="margin-bottom:10px;">
+          <h3>Fearless Locked from Earlier Bo5 Games (Cannot Be Picked by Either Team)</h3>
+          <div id="fearlessLockedChips" class="chips"></div>
+        </div>
+
+        <div class="slot-box" style="margin-bottom:10px;">
+          <h3>Current Game Bans (Click chip to remove)</h3>
+          <div id="banChips" class="chips"></div>
+        </div>
+
+        <div class="slots-row">
+          <div class="slot-box">
+            <h3>Cloud9 Picks (Click chip to remove)</h3>
+            <div id="c9Chips" class="chips"></div>
+          </div>
+          <div class="slot-box">
+            <h3>Opponent Picks (Click chip to remove)</h3>
+            <div id="oppChips" class="chips"></div>
+          </div>
+        </div>
+
+        <div class="no-print">
+          <div class="mode-bar">
+            <button id="mode_c9" class="mode-btn active" onclick="setClickMode('c9')">+ Add Cloud9 Pick</button>
+            <button id="mode_opp" class="mode-btn" onclick="setClickMode('opp')">+ Add Opponent Pick</button>
+            <button id="mode_ban" class="mode-btn" onclick="setClickMode('ban')">+ Add Ban</button>
+            <select id="roleFilter" onchange="renderChampionPool()">
+              <option value="ALL">All Roles</option>
+              <option value="TOP">TOP</option>
+              <option value="JGL">JGL</option>
+              <option value="MID">MID</option>
+              <option value="BOT">BOT</option>
+              <option value="SUP">SUP</option>
+            </select>
+          </div>
+          <div id="champPool" class="champ-grid"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    let appStatus = null;
+    let currentBans = [];
+    let c9Picks = [];
+    let oppPicks = [];
+    let clickMode = "c9";
+    let latestDraft = null;
+
+    function setClickMode(mode) {
+      clickMode = mode;
+      ["c9", "opp", "ban"].forEach(m => {
+        document.getElementById("mode_" + m).classList.toggle("active", m === mode);
+      });
+    }
+
+    function toggleGridDrawer() {
+      const el = document.getElementById("gridDrawer");
+      el.classList.toggle("open");
+      if (el.classList.contains("open")) loadGridSeries();
+    }
+
+    async function loadGridSeries() {
+      const res = await fetch("/api/grid/series");
+      const data = await res.json();
+      const ul = document.getElementById("gridSeriesList");
+      ul.innerHTML = "";
+      (data.series || []).forEach(s => {
+        const li = document.createElement("li");
+        li.innerHTML = `<span class="tag-label">[${data.source}]</span> ${s.tournament}: ${(s.teams || []).join(" vs ")} (${s.id})`;
+        ul.appendChild(li);
+      });
+      if (data.error) {
+        const li = document.createElement("li");
+        li.className = "warn";
+        li.textContent = "GRID Note: " + data.error;
+        ul.appendChild(li);
+      }
+    }
+
+    async function saveGridKey() {
+      const api_key = document.getElementById("gridKeyInput").value;
+      const tier = document.getElementById("gridTierSelect").value;
+      const res = await fetch("/api/grid/key", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({api_key, tier})
+      });
+      const data = await res.json();
+      updateGridPill(data.grid);
+      await loadGridSeries();
+    }
+
+    function updateGridPill(grid) {
+      const pill = document.getElementById("gridStatusPill");
+      pill.textContent = grid.connected ? "GRID: Live GraphQL" : "GRID: Pro Snapshot";
+    }
+
+    function getSelectedOpponent() {
+      const oppId = document.getElementById("opponentSelect").value;
+      return (appStatus.opponents || []).find(o => o.id === oppId) || appStatus.opponents[0];
+    }
+
+    function getPreviousGames() {
+      const opp = getSelectedOpponent();
+      const count = parseInt(document.getElementById("gameSelect").value, 10) || 0;
+      return (opp.sample_bo5_history || []).slice(0, count);
+    }
+
+    function resetCurrentDraft() {
+      currentBans = [];
+      c9Picks = [];
+      oppPicks = [];
+      refreshAll();
+    }
+
+    async function refreshAll() {
+      const opp = getSelectedOpponent();
+      const scoutRes = await fetch(`/api/scouting?opponent=${encodeURIComponent(opp.id)}`);
+      const scout = await scoutRes.json();
+
+      document.getElementById("matchesBadge").textContent = `${scout.matches_analyzed} GRID games indexed`;
+      const macroUl = document.getElementById("macroBullets");
+      macroUl.innerHTML = "";
+      scout.headline_bullets.forEach(b => {
+        const li = document.createElement("li");
+        li.innerHTML = `<span class="tag-label">• ${b.label}:</span>${b.detail}`;
+        macroUl.appendChild(li);
+      });
+
+      const prevGames = getPreviousGames();
+      const prevLocked = new Set();
+      prevGames.forEach(g => {
+        (g.c9_picks || []).forEach(c => prevLocked.add(c));
+        (g.opp_picks || []).forEach(c => prevLocked.add(c));
+      });
+      currentBans = currentBans.filter(c => !prevLocked.has(c));
+      c9Picks = c9Picks.filter(c => !prevLocked.has(c));
+      oppPicks = oppPicks.filter(c => !prevLocked.has(c));
+
+      const draftRes = await fetch("/api/draft/analyze", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          opponent_id: opp.id,
+          previous_games: prevGames,
+          current_bans: currentBans,
+          c9_picks: c9Picks,
+          opp_picks: oppPicks,
+          c9_side: document.getElementById("sideSelect").value
+        })
+      });
+      latestDraft = await draftRes.json();
+      renderDraft(latestDraft);
+    }
+
+    function renderDraft(d) {
+      document.getElementById("gameBadge").textContent = `Game ${d.game_number} • ${d.c9_side} Side`;
+      document.getElementById("lockedCountBadge").textContent = `${d.fearless_locked_count} Champs Fearless-Locked`;
+
+      const pinchUl = document.getElementById("pinchBullets");
+      pinchUl.innerHTML = "";
+      if (!d.pinch_alerts.length) {
+        const li = document.createElement("li");
+        li.textContent = "• Opponent still holds 2+ comfort picks per unfilled role — lock more games or focus S-tier comfort bans below.";
+        pinchUl.appendChild(li);
+      } else {
+        d.pinch_alerts.forEach(p => {
+          const li = document.createElement("li");
+          li.className = p.severity === "CRITICAL_PINCH" ? "crit" : "warn";
+          li.textContent = "• " + p.bullet;
+          pinchUl.appendChild(li);
+        });
+      }
+
+      const banUl = document.getElementById("banBullets");
+      banUl.innerHTML = "";
+      d.recommended_bans.forEach(b => {
+        const li = document.createElement("li");
+        li.className = "warn";
+        li.style.cursor = "pointer";
+        li.title = "Click to add to Current Bans";
+        li.onclick = () => addChampTo("ban", b.id);
+        li.textContent = "• " + b.bullet;
+        banUl.appendChild(li);
+      });
+
+      const pickUl = document.getElementById("pickBullets");
+      pickUl.innerHTML = "";
+      d.recommended_picks.forEach(p => {
+        const li = document.createElement("li");
+        li.className = "good";
+        li.style.cursor = "pointer";
+        li.title = "Click to lock for Cloud9";
+        li.onclick = () => addChampTo("c9", p.id);
+        li.textContent = "• " + p.bullet;
+        pickUl.appendChild(li);
+      });
+
+      const compUl = document.getElementById("compBullets");
+      compUl.innerHTML = "";
+      (d.comp_notes || []).forEach(n => {
+        const li = document.createElement("li");
+        li.textContent = "• " + n;
+        compUl.appendChild(li);
+      });
+
+      const lockedDiv = document.getElementById("fearlessLockedChips");
+      lockedDiv.innerHTML = d.fearless_locked.length ? "" : "<span class='sub'>None (Game 1)</span>";
+      d.fearless_locked.forEach(c => {
+        const s = document.createElement("span");
+        s.className = "chip locked";
+        s.textContent = `${c.name} (${c.roles[0]})`;
+        lockedDiv.appendChild(s);
+      });
+
+      const nameMap = {};
+      d.available_champions.forEach(c => { nameMap[c.id] = `${c.name} (${c.roles[0]})`; });
+
+      renderEditableChips("banChips", currentBans, nameMap, "", id => {
+        currentBans = currentBans.filter(x => x !== id); refreshAll();
+      });
+      renderEditableChips("c9Chips", c9Picks, nameMap, "c9", id => {
+        c9Picks = c9Picks.filter(x => x !== id); refreshAll();
+      });
+      renderEditableChips("oppChips", oppPicks, nameMap, "opp", id => {
+        oppPicks = oppPicks.filter(x => x !== id); refreshAll();
+      });
+
+      renderChampionPool();
+    }
+
+    function renderEditableChips(elId, list, nameMap, cls, onRemove) {
+      const box = document.getElementById(elId);
+      box.innerHTML = list.length ? "" : "<span class='sub'>None</span>";
+      list.forEach(id => {
+        const s = document.createElement("span");
+        s.className = "chip " + cls;
+        s.textContent = (nameMap[id] || id) + " ×";
+        s.onclick = () => onRemove(id);
+        box.appendChild(s);
+      });
+    }
+
+    function addChampTo(target, id) {
+      if (!latestDraft || latestDraft.unavailable_ids.includes(id)) return;
+      if (target === "c9" && c9Picks.length < 5) c9Picks.push(id);
+      if (target === "opp" && oppPicks.length < 5) oppPicks.push(id);
+      if (target === "ban" && currentBans.length < 10) currentBans.push(id);
+      refreshAll();
+    }
+
+    function renderChampionPool() {
+      if (!latestDraft) return;
+      const role = document.getElementById("roleFilter").value;
+      const pool = document.getElementById("champPool");
+      pool.innerHTML = "";
+      latestDraft.available_champions.forEach(c => {
+        if (role !== "ALL" && !c.roles.includes(role)) return;
+        const btn = document.createElement("span");
+        btn.className = "chip" + (c.unavailable ? " locked" : "");
+        btn.textContent = `${c.name} · ${c.roles[0]}`;
+        if (!c.unavailable) {
+          btn.onclick = () => addChampTo(clickMode, c.id);
+        }
+        pool.appendChild(btn);
+      });
+    }
+
+    async function init() {
+      const res = await fetch("/api/status");
+      appStatus = await res.json();
+      updateGridPill(appStatus.grid);
+      const sel = document.getElementById("opponentSelect");
+      sel.innerHTML = "";
+      appStatus.opponents.forEach(o => {
+        const opt = document.createElement("option");
+        opt.value = o.id;
+        opt.textContent = "vs " + o.name;
+        sel.appendChild(opt);
+      });
+      sel.onchange = () => { resetCurrentDraft(); };
+      document.getElementById("gameSelect").onchange = () => refreshAll();
+      document.getElementById("sideSelect").onchange = () => refreshAll();
+      await refreshAll();
+    }
+
+    init();
+  </script>
+</body>
+</html>
