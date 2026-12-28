@@ -1532,15 +1532,22 @@
     };
   }
 
-  function simulateSingleMatch(opponentId, previousGames, c9Side, startingActions, seriesFormat, fearlessMode) {
-    let actions = (startingActions || []).filter(a => a && a.champ_id).map(a => ({
-      side: String(a.side || "BLUE").toUpperCase(),
-      action: String(a.action || "BAN").toUpperCase(),
+  function simulateSingleMatch(opponentId, previousGames, c9Side, startingActions, seriesFormat, fearlessMode, gameNumber) {
+    const rawList = Array.isArray(startingActions) ? startingActions : [];
+    let actions = rawList.filter(a => a && typeof a === "object" && a.champ_id).map(a => ({
+      side: String(a.side || "").toUpperCase(),
+      action: String(a.action || "").toUpperCase(),
       champ_id: String(a.champ_id)
     }));
-    if (actions.length >= 20) actions = [];
-    while (actions.length < 20) {
-      const st = analyzeDraft({ opponent_id: opponentId, previous_games: previousGames, c9_side: c9Side, draft_actions: actions, series_format: seriesFormat, fearless_mode: fearlessMode });
+    if (actions.length > 0) {
+      const st0 = analyzeDraft({ opponent_id: opponentId, previous_games: previousGames, c9_side: c9Side, draft_actions: actions, series_format: seriesFormat, fearless_mode: fearlessMode, game_number: gameNumber });
+      actions = st0.valid_draft_actions.slice();
+      if (actions.length >= 20) actions = [];
+    }
+    for (let step = 0; step < 20; step++) {
+      if (actions.length >= 20) break;
+      const st = analyzeDraft({ opponent_id: opponentId, previous_games: previousGames, c9_side: c9Side, draft_actions: actions, series_format: seriesFormat, fearless_mode: fearlessMode, game_number: gameNumber });
+      actions = st.valid_draft_actions.slice();
       if (st.turn.complete) break;
       const unavail = new Set(st.unavailable_ids);
       let chosen = null;
@@ -1554,7 +1561,7 @@
       if (!chosen) break;
       actions.push({ side: st.turn.side, action: st.turn.action, champ_id: chosen });
     }
-    const finalSt = analyzeDraft({ opponent_id: opponentId, previous_games: previousGames, c9_side: c9Side, draft_actions: actions, series_format: seriesFormat, fearless_mode: fearlessMode });
+    const finalSt = analyzeDraft({ opponent_id: opponentId, previous_games: previousGames, c9_side: c9Side, draft_actions: actions, series_format: seriesFormat, fearless_mode: fearlessMode, game_number: gameNumber });
     const c9Bans = finalSt.c9_side === "BLUE" ? finalSt.blue_bans : finalSt.red_bans;
     const oppBans = finalSt.c9_side === "BLUE" ? finalSt.red_bans : finalSt.blue_bans;
     return {
@@ -1596,9 +1603,9 @@
     if (scope === "CURRENT") {
       const fmt = String(safeBody.series_format || "BO5").toUpperCase() === "BO3" ? "BO3" : "BO5";
       const prev = sanitizePreviousGames(safeBody.previous_games).slice(0, fmt === "BO3" ? 2 : 4);
-      const m = simulateSingleMatch(safeBody.opponent_id, prev, side, safeBody.draft_actions, fmt, mode);
+      const m = simulateSingleMatch(safeBody.opponent_id, prev, side, safeBody.draft_actions, fmt, mode, safeBody.game_number);
       matches.push(m);
-      completedHistory = prev.concat([m.history_entry]);
+      completedHistory = m.previous_games_before.concat([m.history_entry]);
     } else {
       const total = scope === "BO3" ? 3 : 5;
       let prev = [];

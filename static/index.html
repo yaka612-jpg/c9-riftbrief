@@ -1511,6 +1511,7 @@
       flex-wrap: wrap;
     }
     .inline-switch {
+      min-height: 36px;
       display: inline-flex;
       align-items: center;
       gap: 7px;
@@ -1890,7 +1891,7 @@
           </div>
 
           <div class="pool-right-tools">
-            <div class="inline-switch" onclick="toggleHideLocked()" role="switch" aria-label="Hide Locked Champions">
+            <div id="hideLockedSwitch" class="inline-switch" onclick="toggleHideLocked()" role="switch" aria-checked="true" aria-label="Hide Locked Champions">
               <div id="hideLockedTrack" class="ios-track on"><div class="ios-thumb"></div></div>
               <span>Hide Locked</span>
             </div>
@@ -2005,7 +2006,6 @@
     let latestScouting = null;
     let previewChampId = null;
     let refreshSeq = 0;
-    let pauseAutoAiOnce = false;
 
     const ROLE_SVGS = {
       TOP: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2.5 13.5V2.5h11"/><rect x="7" y="7" width="5.5" height="5.5" stroke-opacity="0.45"/></svg>`,
@@ -2136,16 +2136,18 @@
     }
 
     function setAutoAi(flag) {
+      clearPendingAi();
       autoOpponentAi = Boolean(flag);
-      if (!autoOpponentAi) clearPendingAi();
       syncControlPills();
-      if (latestState) renderAdvisorPanel(latestState);
+      if (latestState) renderArena(latestState);
       if (autoOpponentAi) maybeTriggerOpponentAi();
     }
 
     function toggleHideLocked() {
       hideLocked = !hideLocked;
       document.getElementById("hideLockedTrack").classList.toggle("on", hideLocked);
+      const sw = document.getElementById("hideLockedSwitch");
+      if (sw) sw.setAttribute("aria-checked", String(hideLocked));
       renderPortraitGrid();
     }
 
@@ -2279,7 +2281,8 @@
         draftActions = draftActions.slice(0, lastC9Idx);
       } else {
         draftActions = [];
-        pauseAutoAiOnce = true;
+        autoOpponentAi = false;
+        syncControlPills();
       }
       refreshArena();
     }
@@ -2408,14 +2411,11 @@
       renderMatchTabs();
       renderArena(latestState);
       saveLocal();
-      if (pauseAutoAiOnce) {
-        pauseAutoAiOnce = false;
-        return;
-      }
       maybeTriggerOpponentAi();
     }
 
     function maybeTriggerOpponentAi() {
+      clearPendingAi();
       if (!autoOpponentAi || !latestState || latestState.turn.complete) return;
       if (latestState.turn.actor === "OPPONENT" && latestState.opponent_ai_move) {
         const mv = latestState.opponent_ai_move;

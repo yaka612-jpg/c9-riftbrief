@@ -840,7 +840,8 @@ def analyze_fearless_draft(
     if draft_actions is not None:
         seen_in_draft: Set[str] = set()
         valid_idx = 0
-        for act in draft_actions:
+        iter_actions = draft_actions if isinstance(draft_actions, (list, tuple)) else []
+        for act in iter_actions:
             if valid_idx >= 20 or not isinstance(act, dict):
                 continue
             cid = str(act.get("champ_id", ""))
@@ -1831,21 +1832,36 @@ def _simulate_single_match(
     series_format: str,
     fearless_mode: str,
     corpus: Optional[StlGridCorpus] = None,
+    game_number: Optional[int] = None,
 ) -> Dict[str, Any]:
     """Auto-complete all remaining turns (up to 20) of a single Fearless Draft match."""
     actions: List[Dict[str, str]] = [
         {
-            "side": str(a.get("side", "BLUE")).upper(),
-            "action": str(a.get("action", "BAN")).upper(),
+            "side": str(a.get("side") or "").upper(),
+            "action": str(a.get("action") or "").upper(),
             "champ_id": str(a.get("champ_id", "")),
         }
-        for a in (starting_actions or [])
-        if a.get("champ_id")
+        for a in (starting_actions if isinstance(starting_actions, (list, tuple)) else [])
+        if isinstance(a, dict) and a.get("champ_id")
     ]
-    if len(actions) >= 20:
-        actions = []
+    if actions:
+        st0 = analyze_fearless_draft(
+            opponent_id=opponent_id,
+            previous_games=previous_games,
+            c9_side=c9_side,
+            draft_actions=actions,
+            series_format=series_format,
+            fearless_mode=fearless_mode,
+            corpus=corpus,
+            game_number=game_number,
+        )
+        actions = list(st0["valid_draft_actions"])
+        if len(actions) >= 20:
+            actions = []
 
-    while len(actions) < 20:
+    for _ in range(20):
+        if len(actions) >= 20:
+            break
         st = analyze_fearless_draft(
             opponent_id=opponent_id,
             previous_games=previous_games,
@@ -1854,7 +1870,9 @@ def _simulate_single_match(
             series_format=series_format,
             fearless_mode=fearless_mode,
             corpus=corpus,
+            game_number=game_number,
         )
+        actions = list(st["valid_draft_actions"])
         turn = st["turn"]
         if turn["complete"]:
             break
@@ -1899,7 +1917,9 @@ def _simulate_single_match(
         series_format=series_format,
         fearless_mode=fearless_mode,
         corpus=corpus,
+        game_number=game_number,
     )
+    actions = list(final_st["valid_draft_actions"])
     c9_picked = [s["champ_id"] for s in final_st["c9_slots"] if s.get("champ_id")]
     opp_picked = [s["champ_id"] for s in final_st["opp_slots"] if s.get("champ_id")]
     c9_bans = final_st["blue_bans"] if final_st["c9_side"] == "BLUE" else final_st["red_bans"]
@@ -1945,6 +1965,7 @@ def auto_simulate_draft_scope(
     series_format: str = "BO5",
     fearless_mode: str = "HARD",
     corpus: Optional[StlGridCorpus] = None,
+    game_number: Optional[int] = None,
 ) -> Dict[str, Any]:
     """Full-Auto AI Draft Simulator for CURRENT match (20 turns), BO3 (60 turns), or BO5 (100 turns)."""
     scope_up = str(scope or "CURRENT").upper()
@@ -1966,9 +1987,10 @@ def auto_simulate_draft_scope(
             series_format=eff_format,
             fearless_mode=mode_up,
             corpus=corpus,
+            game_number=game_number,
         )
         matches = [match_rec]
-        completed_history = prev_list + [match_rec["history_entry"]]
+        completed_history = list(match_rec["previous_games_before"]) + [match_rec["history_entry"]]
     else:
         eff_format = scope_up
         total_games = 3 if eff_format == "BO3" else 5

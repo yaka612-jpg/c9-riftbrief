@@ -326,7 +326,9 @@ class RiftBriefBlueprintBTests(unittest.TestCase):
         if not node_bin:
             self.skipTest("Node.js not available in test environment")
 
-        js_path = Path(__file__).resolve().parent.parent / "static" / "standalone_demo.js"
+        static_dir = Path(__file__).resolve().parent.parent / "static"
+        js_path = static_dir / "standalone_demo.js"
+        html_path = static_dir / "index.html"
         script = (
             f"const demo = require({json.dumps(str(js_path))});"
             "const st = demo.handle('/api/status');"
@@ -341,6 +343,117 @@ class RiftBriefBlueprintBTests(unittest.TestCase):
         self.assertEqual(out["turns"], 100)
         self.assertEqual(out["totalPicks"], 50)
         self.assertEqual(out["uniquePicks"], 50)
+
+        # Verify RED SIDE Step 2 Undo rewinds cleanly to Step 1 Manual Mode without soft-locking clicks
+        ui_script = f"""
+const fs = require("fs");
+const vm = require("vm");
+const html = fs.readFileSync({json.dumps(str(html_path))}, "utf8");
+const demoCode = fs.readFileSync({json.dumps(str(js_path))}, "utf8");
+const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)].map(m => m[1]);
+const inlineJs = scripts[scripts.length - 1];
+function makeEl(id = "") {{
+  const classes = new Set();
+  const attrs = {{}};
+  const el = {{
+    id, value: "", textContent: "", innerHTML: "", src: "", disabled: false,
+    style: {{}}, dataset: {{}}, options: [], children: [],
+    classList: {{
+      add: (...c) => c.forEach(x => classes.add(x)),
+      remove: (...c) => c.forEach(x => classes.delete(x)),
+      toggle: (c, f) => {{ const on = f === undefined ? !classes.has(c) : Boolean(f); if (on) classes.add(c); else classes.delete(c); return on; }},
+      contains: c => classes.has(c)
+    }},
+    setAttribute: (k, v) => {{ attrs[k] = String(v); }},
+    getAttribute: k => attrs[k] ?? null,
+    appendChild: child => {{
+      el.children.push(child);
+      if (child.tag === "OPTGROUP") child._parentSel = el;
+      if (child.tag === "OPTION") el.options.push(child);
+      if (el._parentSel && child.tag === "OPTION") el._parentSel.options.push(child);
+      return child;
+    }},
+    contains: () => false
+  }};
+  return el;
+}}
+const els = {{}};
+const getEl = id => (els[id] || (els[id] = makeEl(id)));
+let timers = [];
+const sandbox = {{
+  console, Math, Date, JSON, Promise, Set, Map, Array, Object, String, Number, Boolean, RegExp, URL, Error,
+  encodeURIComponent, decodeURIComponent, parseInt, parseFloat, isFinite,
+  location: {{ hostname: "localhost", protocol: "file:" }},
+  localStorage: {{ getItem: () => null, setItem: () => {{}} }},
+  setTimeout: (fn, ms) => {{ const t = {{ fn, ms, cleared: false }}; timers.push(t); return t; }},
+  clearTimeout: t => {{ if (t) t.cleared = true; }},
+  document: {{
+    getElementById: getEl,
+    querySelectorAll: () => [],
+    createElement: tag => {{ const e = makeEl(); e.tag = tag.toUpperCase(); return e; }},
+    addEventListener: () => {{}}
+  }}
+}};
+sandbox.window = sandbox;
+vm.createContext(sandbox);
+vm.runInContext(demoCode, sandbox);
+vm.runInContext(inlineJs + "\\n;window.__t = {{ flipC9Side, undoLastAction, selectGridPreview, confirmPreviewLock, setAutoAi, toggleHideLocked, st: () => ({{ c9Side, autoOpponentAi, draftActions: draftActions.slice(), latestState }}) }};", sandbox);
+(async () => {{
+  await new Promise(r => setImmediate(r));
+  await new Promise(r => setImmediate(r));
+  sandbox.__t.flipC9Side();
+  await new Promise(r => setImmediate(r));
+  const aiTimer = timers.find(t => !t.cleared && t.ms === 460);
+  await aiTimer.fn();
+  const sBefore = sandbox.__t.st();
+  timers = [];
+  sandbox.__t.undoLastAction();
+  await new Promise(r => setImmediate(r));
+  const sUndo = sandbox.__t.st();
+  const subUndo = getEl("turnSub").textContent;
+  const advUndo = getEl("advisorBody").innerHTML;
+  const manualActive = getEl("ai_MANUAL").classList.contains("active");
+  const autoActive = getEl("ai_AUTO").classList.contains("active");
+  const avail = sUndo.latestState.available_champions.find(c => !c.unavailable);
+  sandbox.__t.selectGridPreview(avail);
+  sandbox.__t.confirmPreviewLock();
+  await new Promise(r => setImmediate(r));
+  const sLocked = sandbox.__t.st();
+  sandbox.__t.toggleHideLocked();
+  const ariaAfterToggle = getEl("hideLockedSwitch").getAttribute("aria-checked");
+  console.log(JSON.stringify({{
+    stepBefore: sBefore.latestState.turn.step_number,
+    stepUndo: sUndo.latestState.turn.step_number,
+    lenUndo: sUndo.draftActions.length,
+    autoUndo: sUndo.autoOpponentAi,
+    manualActive,
+    autoActive,
+    subUndo,
+    hasThinking: advUndo.includes("Opponent AI Thinking"),
+    hasManualBan: advUndo.includes("Manual Ban"),
+    activeTimers: timers.filter(t => !t.cleared).length,
+    stepLocked: sLocked.latestState.turn.step_number,
+    lockedId: sLocked.draftActions[0].champ_id,
+    availId: avail.id,
+    ariaAfterToggle
+  }}));
+}})();
+"""
+        ui_proc = subprocess.run([node_bin, "-e", ui_script], capture_output=True, text=True, check=True)
+        ui_out = json.loads(ui_proc.stdout.strip())
+        self.assertEqual(ui_out["stepBefore"], 2)
+        self.assertEqual(ui_out["stepUndo"], 1)
+        self.assertEqual(ui_out["lenUndo"], 0)
+        self.assertFalse(ui_out["autoUndo"])
+        self.assertTrue(ui_out["manualActive"])
+        self.assertFalse(ui_out["autoActive"])
+        self.assertIn("Manual Mode", ui_out["subUndo"])
+        self.assertFalse(ui_out["hasThinking"])
+        self.assertTrue(ui_out["hasManualBan"])
+        self.assertEqual(ui_out["activeTimers"], 0)
+        self.assertEqual(ui_out["stepLocked"], 2)
+        self.assertEqual(ui_out["lockedId"], ui_out["availId"])
+        self.assertEqual(ui_out["ariaAfterToggle"], "false")
 
     def test_deep_5_game_step_invariants_python_and_standalone_js(self):
         for opp_key in ("tl_lta", "fly_lta"):
@@ -506,6 +619,32 @@ class RiftBriefBlueprintBTests(unittest.TestCase):
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/favicon.ico", timeout=3) as fav_resp:
                 self.assertEqual(fav_resp.status, 200)
                 self.assertIn("image/svg+xml", fav_resp.headers.get("Content-Type", ""))
+
+            sim_req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/draft/auto_simulate",
+                data=json.dumps(
+                    {
+                        "opponent_id": "tl_lta",
+                        "previous_games": [],
+                        "c9_side": "RED",
+                        "draft_actions": "not_a_list",
+                        "scope": "CURRENT",
+                        "series_format": "BO5",
+                        "fearless_mode": "HARD",
+                        "game_number": 4,
+                    }
+                ).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(sim_req, timeout=5) as sim_resp:
+                self.assertEqual(sim_resp.status, 200)
+                sim_data = json.loads(sim_resp.read().decode("utf-8"))
+                self.assertTrue(sim_data["final_state"]["turn"]["complete"])
+                self.assertEqual(sim_data["final_state"]["game_number"], 4)
+                self.assertEqual(sim_data["final_state"]["c9_locked_count"], 30)
+                self.assertEqual(sim_data["total_turns_simulated"], 20)
+                self.assertEqual(len(sim_data["completed_history"]), 4)
         finally:
             httpd.shutdown()
             httpd.server_close()
@@ -641,6 +780,78 @@ class RiftBriefBlueprintBTests(unittest.TestCase):
         self.assertEqual(st_hard["turn"]["action"], "PICK")
         self.assertNotIn("ksante", [s["champ_id"] for s in st_hard["c9_slots"]])
 
+        # Verify auto_simulate(scope="CURRENT") syncs valid_draft_actions (never stalls on Soft->Hard dirty actions)
+        # and forwards optional game_number cleanly
+        sim_from_dirty_10 = auto_simulate_draft_scope(
+            opponent_id="tl_lta",
+            previous_games=g1_hist,
+            c9_side="BLUE",
+            draft_actions=soft_actions,
+            scope="CURRENT",
+            series_format="BO5",
+            fearless_mode="HARD",
+            corpus=None,
+        )
+        self.assertTrue(sim_from_dirty_10["final_state"]["turn"]["complete"])
+        self.assertEqual(sim_from_dirty_10["total_turns_simulated"], 20)
+        self.assertEqual(
+            [a["champ_id"] for a in sim_from_dirty_10["matches"][0]["draft_actions"][:6]],
+            [a["champ_id"] for a in soft_actions[:6]],
+        )
+        self.assertNotIn("ksante", sim_from_dirty_10["matches"][0]["history_entry"]["c9_picks"])
+
+        # Even a full 20-turn SOFT action list with 'ksante' at B1 must preserve the 6 valid bans & complete in HARD
+        sim_soft_20 = auto_simulate_draft_scope(
+            opponent_id="tl_lta",
+            previous_games=g1_hist,
+            c9_side="BLUE",
+            draft_actions=soft_actions,
+            scope="CURRENT",
+            series_format="BO5",
+            fearless_mode="SOFT",
+            corpus=None,
+        )
+        self.assertEqual(len(sim_soft_20["matches"][0]["draft_actions"]), 20)
+        sim_from_dirty_20 = auto_simulate_draft_scope(
+            opponent_id="tl_lta",
+            previous_games=g1_hist,
+            c9_side="BLUE",
+            draft_actions=sim_soft_20["matches"][0]["draft_actions"],
+            scope="CURRENT",
+            series_format="BO5",
+            fearless_mode="HARD",
+            corpus=None,
+        )
+        self.assertTrue(sim_from_dirty_20["final_state"]["turn"]["complete"])
+        self.assertEqual(sim_from_dirty_20["total_turns_simulated"], 20)
+        self.assertEqual(
+            [a["champ_id"] for a in sim_from_dirty_20["matches"][0]["draft_actions"][:6]],
+            [a["champ_id"] for a in soft_actions[:6]],
+        )
+        self.assertNotIn("ksante", sim_from_dirty_20["matches"][0]["history_entry"]["c9_picks"])
+
+        sim_g4 = auto_simulate_draft_scope(
+            opponent_id="tl_lta",
+            previous_games=g1_hist,
+            c9_side="RED",
+            draft_actions=[],
+            scope="CURRENT",
+            series_format="BO5",
+            fearless_mode="HARD",
+            corpus=None,
+            game_number=4,
+        )
+        self.assertEqual(sim_g4["final_state"]["game_number"], 4)
+        self.assertEqual(sim_g4["final_state"]["c9_locked_count"], 30)
+        self.assertEqual(len(sim_g4["completed_history"]), 4)
+        all_g4_picks = [
+            cid
+            for g in sim_g4["completed_history"]
+            for cid in (g["c9_picks"] + g["opp_picks"])
+        ]
+        self.assertEqual(len(all_g4_picks), 40)
+        self.assertEqual(len(set(all_g4_picks)), 40)
+
         node_bin = _find_node_binary()
         if node_bin:
             js_path = Path(__file__).resolve().parent.parent / "static" / "standalone_demo.js"
@@ -648,13 +859,35 @@ class RiftBriefBlueprintBTests(unittest.TestCase):
                 f"const demo = require({json.dumps(str(js_path))});"
                 f"const payload = {{opponent_id:'tl_lta', previous_games:{json.dumps(g1_hist)}, c9_side:'BLUE', draft_actions:{json.dumps(soft_actions)}, fearless_mode:'HARD'}};"
                 "const st = demo.handle('/api/draft/analyze', {body: JSON.stringify(payload)});"
-                "console.log(JSON.stringify({validLen: st.valid_draft_actions.length, turnIdx: st.turn.index, picked: st.c9_slots.map(s => s.champ_id).filter(Boolean)}));"
+                "const simDirty = demo.handle('/api/draft/auto_simulate', {body: JSON.stringify({...payload, scope:'CURRENT', series_format:'BO5'})});"
+                f"const simDirty20 = demo.handle('/api/draft/auto_simulate', {{body: JSON.stringify({{...payload, draft_actions:{json.dumps(sim_soft_20['matches'][0]['draft_actions'])}, scope:'CURRENT', series_format:'BO5'}})}});"
+                f"const simG4 = demo.handle('/api/draft/auto_simulate', {{body: JSON.stringify({{opponent_id:'tl_lta', previous_games:{json.dumps(g1_hist)}, c9_side:'RED', draft_actions:[], scope:'CURRENT', series_format:'BO5', fearless_mode:'HARD', game_number:4}})}});"
+                "const g4Picks = simG4.completed_history.flatMap(g => g.c9_picks.concat(g.opp_picks));"
+                "console.log(JSON.stringify({"
+                "  validLen: st.valid_draft_actions.length, turnIdx: st.turn.index, picked: st.c9_slots.map(s => s.champ_id).filter(Boolean),"
+                "  dirtyComplete: simDirty.final_state.turn.complete, dirtyTurns: simDirty.total_turns_simulated,"
+                "  dirtyFirst6: simDirty.matches[0].draft_actions.slice(0, 6).map(a => a.champ_id),"
+                "  dirtyHasKsante: simDirty.matches[0].history_entry.c9_picks.includes('ksante'),"
+                "  dirty20Complete: simDirty20.final_state.turn.complete, dirty20First6: simDirty20.matches[0].draft_actions.slice(0, 6).map(a => a.champ_id),"
+                "  g4Num: simG4.final_state.game_number, g4Locks: simG4.final_state.c9_locked_count,"
+                "  g4HistLen: simG4.completed_history.length, g4UniquePicks: new Set(g4Picks).size"
+                "}));"
             )
             proc = subprocess.run([node_bin, "-e", script], capture_output=True, text=True, check=True)
             out = json.loads(proc.stdout.strip())
             self.assertEqual(out["validLen"], 6)
             self.assertEqual(out["turnIdx"], 6)
             self.assertEqual(out["picked"], [])
+            self.assertTrue(out["dirtyComplete"])
+            self.assertEqual(out["dirtyTurns"], 20)
+            self.assertEqual(out["dirtyFirst6"], [a["champ_id"] for a in soft_actions[:6]])
+            self.assertFalse(out["dirtyHasKsante"])
+            self.assertTrue(out["dirty20Complete"])
+            self.assertEqual(out["dirty20First6"], [a["champ_id"] for a in soft_actions[:6]])
+            self.assertEqual(out["g4Num"], 4)
+            self.assertEqual(out["g4Locks"], 30)
+            self.assertEqual(out["g4HistLen"], 4)
+            self.assertEqual(out["g4UniquePicks"], 40)
 
     def test_locked_ban_preserves_threat_wr_varied_priors_and_copy_accuracy(self):
         # 1. Varied pro-meta priors & non-alphabetical Game-5 lineups
@@ -829,6 +1062,12 @@ class RiftBriefBlueprintBTests(unittest.TestCase):
             self.assertNotIn(personal_prefix, content, f"Personal path leaked in {fpath.name}")
         misc_xml = (repo_root / ".idea" / "misc.xml").read_text(encoding="utf-8")
         self.assertNotIn('project-jdk-name="Python 3.14"', misc_xml)
+
+        index_html = (repo_root / "static" / "index.html").read_text(encoding="utf-8")
+        self.assertNotIn("pauseAutoAiOnce", index_html)
+        inline_switch_start = index_html.index(".inline-switch {")
+        inline_switch_block = index_html[inline_switch_start : index_html.index("}", inline_switch_start)]
+        self.assertIn("min-height: 36px;", inline_switch_block)
 
 
 if __name__ == "__main__":

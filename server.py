@@ -198,15 +198,17 @@ class RiftBriefHandler(BaseHTTPRequestHandler):
             return
 
         if parsed.path == "/api/draft/auto_simulate":
+            raw_actions = body.get("draft_actions")
             result = auto_simulate_draft_scope(
                 opponent_id=str(body.get("opponent_id", "47363")),
                 previous_games=body.get("previous_games") or [],
                 c9_side=str(body.get("c9_side", "BLUE")),
-                draft_actions=body.get("draft_actions") or [],
+                draft_actions=raw_actions if isinstance(raw_actions, list) else [],
                 scope=str(body.get("scope", "CURRENT")),
                 series_format=str(body.get("series_format", "BO5")),
                 fearless_mode=str(body.get("fearless_mode", "HARD")),
                 corpus=CORPUS,
+                game_number=body.get("game_number"),
             )
             self._send_json(result)
             return
