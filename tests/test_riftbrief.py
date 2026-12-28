@@ -118,5 +118,39 @@ class RiftBriefBlueprintBTests(unittest.TestCase):
         self.assertEqual(soft_state["opp_locked_count"], 15)
 
 
+    def test_live_whole_line_auto_adapts_when_planned_pick_is_stolen_or_banned(self):
+        initial = analyze_fearless_draft(
+            opponent_id="tl_lta",
+            previous_games=[],
+            c9_side="BLUE",
+            draft_actions=[],
+            corpus=None,
+        )
+        wl0 = initial["live_whole_line"]
+        self.assertEqual(len(wl0["lineup"]), 5)
+        self.assertEqual(len(wl0["bans"]), 5)
+        planned_ids_0 = {s["id"] for s in wl0["lineup"]}
+        ban_ids_0 = {b["id"] for b in wl0["bans"]}
+        # Ban line must never overlap with planned 5-man pickup line
+        self.assertTrue(planned_ids_0.isdisjoint(ban_ids_0))
+
+        # Now simulate Opponent banning Cloud9's planned TOP champion!
+        planned_top = next(s["id"] for s in wl0["lineup"] if s["role"] == "TOP")
+        after_ban = analyze_fearless_draft(
+            opponent_id="tl_lta",
+            previous_games=[],
+            c9_side="BLUE",
+            draft_actions=[
+                {"side": "BLUE", "action": "BAN", "champ_id": wl0["bans"][0]["id"]},
+                {"side": "RED", "action": "BAN", "champ_id": planned_top},
+            ],
+            corpus=None,
+        )
+        wl1 = after_ban["live_whole_line"]
+        new_top = next(s["id"] for s in wl1["lineup"] if s["role"] == "TOP")
+        self.assertNotEqual(new_top, planned_top)
+        self.assertEqual(len({s["id"] for s in wl1["lineup"]}), 5)
+
+
 if __name__ == "__main__":
     unittest.main()

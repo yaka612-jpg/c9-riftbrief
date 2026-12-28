@@ -931,7 +931,225 @@ def analyze_fearless_draft(
     active_action = turn_info["action"]
     top_cards = ban_candidates[:3] if active_action == "BAN" else top_picks[:3]
 
-    # 7. Multi-Match Bo3 / Bo5 Non-Overlapping Pick/Ban Series Roadmap
+    # 7. Dynamic AI Whole-Line Solver (Full 5-Role Team Comp + 5-Ban Line, auto-recalculated every pick/ban!)
+    c9_own_bans_list = blue_bans if c9_side_up == "BLUE" else red_bans
+    chosen_lineup_ids: Set[str] = set(c9_picks_list)
+    whole_lineup_by_role: Dict[str, Dict[str, Any]] = {}
+
+    line_has_ap = any("ap" in champ_map[c].get("tags", []) for c in chosen_lineup_ids if c in champ_map)
+    line_has_frontline = any("frontline" in champ_map[c].get("tags", []) for c in chosen_lineup_ids if c in champ_map)
+
+    # First lock in already-picked Cloud9 roles
+    for role in ROLES:
+        if role in c9_role_assignment:
+            cid = c9_role_assignment[role]
+            ch = champ_map[cid]
+            wr_val = round(
+                (c9_comfort_lookup[cid][1] if cid in c9_comfort_lookup else ch.get("global_wr", 0.52)) * 100
+            )
+            whole_lineup_by_role[role] = {
+                "role": role,
+                "player": c9_pools[role]["player"],
+                "id": cid,
+                "name": ch["name"],
+                "icon": ch.get("icon", champ_icon_url(cid)),
+                "wr_pct": wr_val,
+                "locked": True,
+                "tag": "✓ LOCKED",
+                "reason": "Already locked on board",
+                "score": 999.0,
+            }
+
+    # Jointly solve all remaining unfilled Cloud9 roles (adapts automatically after every pick/ban!)
+    unfilled_c9_roles = [r for r in ROLES if r not in whole_lineup_by_role]
+    for idx_r, role in enumerate(unfilled_c9_roles):
+        c9_r = c9_pools.get(role, {})
+        c9_player = c9_r.get("player", f"C9 {role}")
+        role_pool = list(c9_r.get("picks", []))
+        known_ids = {p["id"] for p in role_pool}
+        for c in sorted(all_champs, key=lambda x: x.get("global_wr", 0.5), reverse=True):
+            if role in c["roles"] and c["id"] not in known_ids:
+                role_pool.append({"id": c["id"], "games": 2, "wr": c.get("global_wr", 0.51), "tier": "B"})
+
+        opp_role_sa = {
+            op["id"] for op in opp_pools.get(role, {}).get("picks", []) if op["tier"] in ("S", "A")
+        }
+
+        best_slot: Optional[Dict[str, Any]] = None
+        roles_left_after = len(unfilled_c9_roles) - idx_r - 1
+
+        for rank_idx, p in enumerate(role_pool[:16]):
+            cid = p["id"]
+            if cid in c9_unavailable or cid in chosen_lineup_ids or cid not in champ_map:
+                continue
+            ch = champ_map[cid]
+            g_wr = ch.get("global_wr", 0.51)
+            est_wr = _shrunk_wr(p["wr"], p["games"], g_wr)
+            wr_pct = round(est_wr * 100)
+            sc = (est_wr * 78.0) + (min(p["games"], 10) * 1.8) - (rank_idx * 1.4)
+            tag = f"{wr_pct}% WR"
+            why = f"{c9_player} comfort ({wr_pct}% WR)"
+
+            ctrs = [champ_map[e]["name"] for e in opp_picks_list if e in ch.get("counters", []) and e in champ_map]
+            syns = [champ_map[a]["name"] for a in chosen_lineup_ids if a in ch.get("synergy", []) and a in champ_map]
+
+            if cid in opp_role_sa and role not in opp_filled_roles:
+                sc += 14.5
+                tag = f"STEAL • {wr_pct}%"
+                why = f"Steals {opp_pools[role]['player']}'s comfort"
+            elif ctrs:
+                sc += 14.0
+                tag = f"COUNTER • {wr_pct}%"
+                why = f"Counters {ctrs[0]}"
+            elif syns:
+                sc += 11.5
+                tag = f"SYNERGY • {wr_pct}%"
+                why = f"Combos with {syns[0]}"
+
+            if not line_has_frontline and "frontline" in ch.get("tags", []):
+                sc += 13.0 if roles_left_after <= 1 else 7.5
+                if "STEAL" not in tag and "COUNTER" not in tag:
+                    tag = f"TANK • {wr_pct}%"
+                    why = "Completes frontline engage"
+            if not line_has_ap and "ap" in ch.get("tags", []):
+                sc += 13.0 if roles_left_after <= 1 else 7.5
+                if "STEAL" not in tag and "COUNTER" not in tag:
+                    tag = f"AP • {wr_pct}%"
+                    why = "Adds needed magic damage"
+
+            cand_obj = {
+                "role": role,
+                "player": c9_player,
+                "id": cid,
+                "name": ch["name"],
+                "icon": ch.get("icon", champ_icon_url(cid)),
+                "wr_pct": wr_pct,
+                "locked": False,
+                "tag": tag,
+                "reason": why,
+                "score": round(sc, 1),
+            }
+            if best_slot is None or cand_obj["score"] > best_slot["score"]:
+                best_slot = cand_obj
+
+        if best_slot:
+            chosen_lineup_ids.add(best_slot["id"])
+            ch_tags = champ_map[best_slot["id"]].get("tags", [])
+            if "ap" in ch_tags:
+                line_has_ap = True
+            if "frontline" in ch_tags:
+                line_has_frontline = True
+            whole_lineup_by_role[role] = best_slot
+
+    ordered_whole_lineup = [whole_lineup_by_role[r] for r in ROLES if r in whole_lineup_by_role]
+
+    # Build Cloud9's Full 5-Ban Line (never banning a champion Cloud9's Whole Line plans to pick!)
+    whole_ban_line: List[Dict[str, Any]] = []
+    used_ban_ids: Set[str] = set()
+    for b_cid in c9_own_bans_list[:5]:
+        if b_cid in champ_map:
+            b_ch = champ_map[b_cid]
+            whole_ban_line.append(
+                {
+                    "id": b_cid,
+                    "name": b_ch["name"],
+                    "role": b_ch["roles"][0],
+                    "icon": b_ch.get("icon", champ_icon_url(b_cid)),
+                    "wr_pct": round(b_ch.get("global_wr", 0.52) * 100),
+                    "locked": True,
+                    "reason": "Banned",
+                }
+            )
+            used_ban_ids.add(b_cid)
+
+    for bc in ban_candidates:
+        if len(whole_ban_line) >= 5:
+            break
+        if bc["id"] in chosen_lineup_ids or bc["id"] in used_ban_ids or bc["id"] in opp_unavailable:
+            continue
+        whole_ban_line.append(
+            {
+                "id": bc["id"],
+                "name": bc["name"],
+                "role": bc["role"],
+                "icon": bc["icon"],
+                "wr_pct": bc["wr_pct"],
+                "locked": False,
+                "reason": bc["bullets"][0],
+            }
+        )
+        used_ban_ids.add(bc["id"])
+
+    if len(whole_ban_line) < 5:
+        for c in sorted(all_champs, key=lambda x: x.get("global_wr", 0.5), reverse=True):
+            if len(whole_ban_line) >= 5:
+                break
+            if c["id"] not in opp_unavailable and c["id"] not in chosen_lineup_ids and c["id"] not in used_ban_ids:
+                whole_ban_line.append(
+                    {
+                        "id": c["id"],
+                        "name": c["name"],
+                        "role": c["roles"][0],
+                        "icon": c.get("icon", champ_icon_url(c["id"])),
+                        "wr_pct": round(c.get("global_wr", 0.52) * 100),
+                        "locked": False,
+                        "reason": "High-WR flex deny",
+                    }
+                )
+                used_ban_ids.add(c["id"])
+
+    # Mark the single exact slot in the Whole Line to execute on THIS turn
+    next_line_move: Optional[Dict[str, Any]] = None
+    if not turn_info["complete"] and turn_info["actor"] == "C9":
+        if turn_info["action"] == "BAN":
+            nxt_b = next((b for b in whole_ban_line if not b["locked"]), None)
+            if nxt_b:
+                nxt_b["is_next_turn"] = True
+                next_line_move = {
+                    "action": "BAN",
+                    "id": nxt_b["id"],
+                    "name": nxt_b["name"],
+                    "role": nxt_b["role"],
+                    "icon": nxt_b["icon"],
+                    "label": f"Ban {nxt_b['name']} ({nxt_b['wr_pct']}% Opp WR)",
+                }
+        else:
+            unlocked_picks = [s for s in ordered_whole_lineup if not s["locked"]]
+            if unlocked_picks:
+                unlocked_picks.sort(key=lambda s: s["score"], reverse=True)
+                nxt_p = unlocked_picks[0]
+                nxt_p["is_next_turn"] = True
+                next_line_move = {
+                    "action": "PICK",
+                    "id": nxt_p["id"],
+                    "name": nxt_p["name"],
+                    "role": nxt_p["role"],
+                    "player": nxt_p["player"],
+                    "icon": nxt_p["icon"],
+                    "label": f"Pick {nxt_p['name']} for {nxt_p['player']} ({nxt_p['role']} • {nxt_p['wr_pct']}% WR)",
+                }
+
+    avg_line_wr = sum(s["wr_pct"] for s in ordered_whole_lineup) / max(1, len(ordered_whole_lineup))
+    comp_bonus = (2.5 if line_has_frontline else 0.0) + (2.5 if line_has_ap else 0.0)
+    full_line_wr = int(min(76, max(51, round(avg_line_wr * 0.65 + 21 + comp_bonus))))
+    comp_traits: List[str] = []
+    comp_traits.append("Frontline Engage Ready" if line_has_frontline else "Skirmish / Side-Lane Tempo")
+    comp_traits.append("Balanced AP + AD Damage" if line_has_ap else "Physical Damage Focus")
+    steal_cnt = sum(1 for s in ordered_whole_lineup if "STEAL" in s.get("tag", ""))
+    if steal_cnt:
+        comp_traits.append(f"Steals {steal_cnt} Opponent Comfort Pick{'s' if steal_cnt > 1 else ''}")
+    else:
+        comp_traits.append("Adapts Live After Every Pick/Ban")
+
+    live_whole_line = {
+        "full_line_wr": full_line_wr,
+        "comp_traits": comp_traits,
+        "lineup": ordered_whole_lineup,
+        "bans": whole_ban_line,
+        "next_move": next_line_move,
+    }
+
+    # 8. Multi-Match Bo3 / Bo5 Non-Overlapping Pick/Ban Series Roadmap
     current_game_num = len(trimmed_prev_games) + 1
     series_roadmap = _build_series_roadmap(
         total_matches=total_matches,
@@ -982,6 +1200,7 @@ def analyze_fearless_draft(
         "turn": turn_info,
         "opponent_ai_move": opponent_ai_move,
         "top_cards": top_cards,
+        "live_whole_line": live_whole_line,
         "opening_advice": {
             "highest_wr_bans": ban_candidates[:4],
             "highest_wr_picks": top_picks[:4],
