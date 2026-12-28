@@ -1679,7 +1679,7 @@
       </div>
       <div>
         <div class="brand-title">CLOUD9 RIFTBRIEF</div>
-        <div id="subMeta" class="brand-sub">GRID PRO TELEMETRY • 728 SERIES</div>
+        <div id="subMeta" class="brand-sub">728 GRID PRO SERIES • BO5</div>
       </div>
     </div>
 
@@ -1749,13 +1749,13 @@
     <div class="turn-left">
       <div class="status-beacon"></div>
       <div>
-        <div id="turnHeadline" class="turn-title">INITIALIZING TACTICAL DRAFT ENGINE...</div>
-        <div id="turnSub" class="turn-sub">Indexing 728 official GRID pro series</div>
+        <div id="turnHeadline" class="turn-title">LOADING DRAFT BOARD...</div>
+        <div id="turnSub" class="turn-sub">728 official GRID pro series ready</div>
       </div>
     </div>
 
     <div class="wr-meter">
-      <span class="wr-caption">C9 WIN PROBABILITY</span>
+      <span class="wr-caption">C9 WIN RATE</span>
       <div>
         <span id="wrValueNum" class="wr-stat">54%</span>
         <span id="wrDeltaText" class="wr-delta">(+4%)</span>
@@ -1779,7 +1779,7 @@
     <!-- CENTER TACTICAL ENGINE + CHAMPION POOL -->
     <section id="centerCol" class="center-col">
       <div class="panel-box">
-        <div class="panel-heading">TACTICAL AI ENGINE</div>
+        <div class="panel-heading">AI DRAFT COACH</div>
         <div class="underline-tabs">
           <button id="ntab_turn" class="u-tab active" onclick="setAdvisorTab('turn')">Best Move</button>
           <button id="ntab_wline" class="u-tab" onclick="setAdvisorTab('wline')">AI Full Auto</button>
@@ -1858,7 +1858,7 @@
     <div class="modal-sheet">
       <div class="modal-head">
         <div>
-          <h2 style="font-size:15px;font-weight:800;letter-spacing:0.5px;text-transform:uppercase;color:#fff;">TACTICAL REFERENCE &amp; FEARLESS RULES (BLUEPRINT B)</h2>
+          <h2 style="font-size:15px;font-weight:800;letter-spacing:0.5px;text-transform:uppercase;color:#fff;">QUICK GUIDE &amp; FEARLESS RULES</h2>
           <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">
             Powered by 728 official 2025–2026 GRID LoL pro series (142 Cloud9 Kia games)
           </div>
@@ -1977,7 +1977,7 @@
     function updateSubMetaLabel() {
       const seriesCount = (appStatus && appStatus.stl_corpus && appStatus.stl_corpus.series_indexed) || 728;
       document.getElementById("subMeta").textContent =
-        `GRID PRO TELEMETRY • ${seriesCount} SERIES • ${seriesFormat}`;
+        `${seriesCount} GRID PRO SERIES • ${seriesFormat}`;
     }
 
     function syncControlPills() {
@@ -2494,7 +2494,7 @@
                     <div class="sim-portraits-wrap">
                       <div class="sim-mini-5">${done || isCur ? c9Icons : ""}</div>
                     </div>
-                    <div class="sim-wr-col"><strong>${m.projected_c9_wr}%</strong> C9 WIN PROJ.</div>
+                    <div class="sim-wr-col"><strong>${m.projected_c9_wr}%</strong> C9 WIN</div>
                     <div class="sim-actions-col">
                       ${isCur ? `<span class="active-draft-pill">${autoFullProgressText || "SIMULATING"}</span>` : ""}
                     </div>
@@ -2512,9 +2512,9 @@
           const summaryBar = `
             <div class="telemetry-summary-bar">
               <div>
-                <strong>${sim.scope === "CURRENT" ? `G${sim.matches[0].game_number} SIMULATION COMPLETE` : `${sim.scope} SERIES SIMULATION (${sim.total_turns_simulated} TURNS)`}</strong>
+                <strong>${sim.scope === "CURRENT" ? `G${sim.matches[0].game_number} COMPLETE` : `${sim.scope} COMPLETE (${sim.total_turns_simulated} TURNS)`}</strong>
                 &nbsp;•&nbsp;
-                AVG C9 WIN PROB: <strong class="num" style="color:var(--c9-blue-bright);">${sim.average_c9_wr}%</strong>
+                AVG C9 WIN: <strong class="num" style="color:var(--c9-blue-bright);">${sim.average_c9_wr}%</strong>
                 &nbsp;•&nbsp;
                 <span class="num">${sim.unique_total_picks} UNIQUE PICKS (${sim.fearless_mode})</span>
               </div>
@@ -2584,12 +2584,12 @@
 
         body.innerHTML = toolbarHtml + `
           <div class="telemetry-summary-bar">
-            <div><strong>PROJECTED 5-ROLE COMPOSITION</strong> &nbsp;•&nbsp; <strong class="num" style="color:var(--c9-blue-bright);">${wl.full_line_wr}% WIN PROB</strong></div>
-            <span>Select Current Match, Full Bo3, or Full Bo5 above to run</span>
+            <div><strong>AI 5-ROLE LINEUP</strong> &nbsp;•&nbsp; <strong class="num" style="color:var(--c9-blue-bright);">${wl.full_line_wr}% C9 WIN</strong></div>
+            <span>Tap Current Match, Full Bo3, or Full Bo5 above</span>
           </div>
           <div class="wline-5grid">${slotsHtml}</div>
           <div class="wline-bans">
-            <span style="font-size:10.5px;font-weight:800;letter-spacing:0.5px;color:var(--text-secondary);margin-right:4px;">PRIORITY BAN SEQUENCE:</span>
+            <span style="font-size:10.5px;font-weight:800;letter-spacing:0.5px;color:var(--text-secondary);margin-right:4px;">AI 5 BANS:</span>
             ${bansHtml}
           </div>
         `;
@@ -2624,7 +2624,7 @@
               </div>
               <div class="rm-label">Target Bans</div>
               <div class="rm-named-list">${bansHtml}</div>
-              <div class="rm-label">Cloud9 Rationed Lineup</div>
+              <div class="rm-label">Cloud9 5 Picks</div>
               <div class="rm-named-list">${picksHtml}</div>
               <div class="rm-note">${m.deny_goal}</div>
               ${jumpBtn}
@@ -2708,7 +2708,7 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;" class="no-print">
             ${nextBtn}
             <button class="ctrl-btn" onclick="setAdvisorTab('series')">View ${d.series_format} Plan</button>
-            <button class="ctrl-btn" onclick="window.print()">Export Stage Brief</button>
+            <button class="ctrl-btn" onclick="window.print()">Print</button>
           </div>
         `;
         return;
@@ -2794,21 +2794,21 @@
       const sub = document.getElementById("turnSub");
 
       if (d.turn.complete) {
-        hl.textContent = `GAME ${d.game_number} DRAFT COMPLETE — CLOUD9 WIN PROBABILITY ${d.projected_c9_wr}%`;
-        sub.textContent = `All 20 tournament selections locked • Advance to next match or export stage brief`;
+        hl.textContent = `GAME ${d.game_number} COMPLETE — C9 WIN RATE ${d.projected_c9_wr}%`;
+        sub.textContent = `All 20 picks & bans locked`;
       } else {
         const stepPad = String(d.turn.step_number).padStart(2, "0");
         const phaseUpper = String(d.turn.phase || "").toUpperCase();
         if (d.turn.actor === "C9") {
           hl.textContent = `${d.turn.side} ${phaseUpper} — STEP ${stepPad} / 20`;
           sub.textContent = d.turn.action === "BAN"
-            ? "Select highest win-rate opponent threat to ban or run AI Full Auto"
-            : "Select highest win-rate comfort pick or run AI Full Auto";
+            ? "Tap a card to ban, select from pool, or run AI Full Auto"
+            : "Tap a card to pick, select from pool, or run AI Full Auto";
         } else {
           hl.textContent = `${d.opponent_name.toUpperCase()} ${phaseUpper} — STEP ${stepPad} / 20`;
           sub.textContent = autoOpponentAi
-            ? `Opponent AI computing ${d.turn.action.toLowerCase()} response...`
-            : `Manual Opponent Mode — select ${d.turn.action.toLowerCase()} from pool`;
+            ? `Opponent AI choosing ${d.turn.action.toLowerCase()}...`
+            : `Manual Mode — tap ${d.turn.action.toLowerCase()} from pool`;
         }
       }
 
