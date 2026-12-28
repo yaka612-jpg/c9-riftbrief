@@ -311,6 +311,13 @@ class StlGridCorpus:
 
     def get_active_roster_pools(self, team_id: str) -> Dict[str, Dict[str, Any]]:
         """Extract the team's active 5-player lineup and real 2025-2026 champion pools."""
+        cache = getattr(self, "_roster_pool_cache", None)
+        if cache is None:
+            cache = {}
+            self._roster_pool_cache = cache
+        if team_id in cache:
+            return cache[team_id]
+
         team_games = sorted(
             self.games_by_team.get(team_id, []),
             key=lambda g: g["started_at"],
@@ -365,6 +372,7 @@ class StlGridCorpus:
                 "s_a_count": sum(1 for p in picks if p["tier"] in ("S", "A")),
                 "drop_off_wr": round(min(0.48, max(0.25, drop_wr)), 2),
             }
+        cache[team_id] = pools
         return pools
 
     def _scan_series_final_state(self, series_id: str) -> Optional[Dict[str, Any]]:

@@ -220,6 +220,127 @@
     .wl-ban-chip.locked { opacity: 0.6; text-decoration: line-through; cursor: default; }
     .wl-ban-chip.next-turn { border: 2px solid var(--white); box-shadow: 0 0 12px rgba(242, 95, 118, 0.55); }
     .wl-ban-chip img { width: 26px; height: 26px; border-radius: 5px; }
+
+    /* AI Full Auto Controls & Multi-Match Result Cards */
+    .auto-ctrl-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 9px;
+      background: var(--bg-navy);
+      border: 1.5px solid var(--c9-blue-border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 11px;
+    }
+    .auto-btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .auto-run-btn {
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1.5px solid var(--c9-blue-border);
+      background: var(--bg-card);
+      color: var(--white);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .auto-run-btn.primary-auto {
+      background: var(--c9-blue);
+      border-color: var(--c9-blue-light);
+      box-shadow: 0 2px 12px rgba(0, 174, 239, 0.32);
+    }
+    .auto-run-btn.running {
+      border-color: var(--white);
+      box-shadow: 0 0 16px rgba(0, 174, 239, 0.65);
+    }
+    .auto-run-btn:active { transform: scale(0.98); }
+    .auto-run-btn:disabled { opacity: 0.48; cursor: not-allowed; }
+
+    .auto-summary-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: linear-gradient(90deg, rgba(0, 174, 239, 0.20), var(--bg-card));
+      border: 1px solid var(--c9-blue-border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      margin-bottom: 11px;
+      font-size: 13px;
+      color: var(--text-main);
+    }
+    .auto-match-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+      gap: 10px;
+    }
+    .am-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .am-card.active-board {
+      border: 2px solid var(--c9-blue);
+      box-shadow: 0 0 14px rgba(0, 174, 239, 0.28);
+    }
+    .am-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .am-title { font-size: 13.5px; font-weight: 800; color: var(--white); }
+    .am-wr {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--c9-blue-light);
+      background: var(--c9-blue-soft);
+      border: 1px solid var(--c9-blue-border);
+      padding: 2px 8px;
+      border-radius: 99px;
+    }
+    .am-sec-lbl {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .am-lineup {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .am-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--bg-navy);
+      border: 1px solid var(--c9-blue-border);
+      border-radius: 7px;
+      padding: 3px 7px 3px 3px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--white);
+    }
+    .am-chip.opp-chip { border-color: var(--opp-border); color: #ffd4dc; }
+    .am-chip.ban-chip { border-color: var(--border-subtle); color: var(--text-secondary); font-size: 11px; }
+    .am-chip img { width: 22px; height: 22px; border-radius: 4px; object-fit: cover; }
     .t-btn.primary {
       background: var(--c9-blue);
       border-color: var(--c9-blue-light);
@@ -894,7 +1015,7 @@
             1. Best Move Now
           </button>
           <button id="ntab_wline" class="nav-tab" onclick="setAdvisorTab('wline')">
-            2. AI Whole Line
+            2. AI Full Auto
           </button>
           <button id="ntab_deny" class="nav-tab" onclick="setAdvisorTab('deny')">
             3. Win-Rate & Block
@@ -992,9 +1113,9 @@
         <div class="ref-card">
           <h3>3. Tablet Touch Controls</h3>
           <ul>
-            <li>• <strong>1-Tap Recommended Cards:</strong> Tap any of the 3 large recommendation cards to lock immediately.</li>
+            <li>• <strong>AI Full Auto (Tab 2):</strong> 1-tap auto-drafts the <strong>Current Match</strong>, a full <strong>Bo3</strong> (60 turns), or a full <strong>Bo5</strong> (100 turns) with live or instant playback.</li>
             <li>• <strong>Safe Grid Scroll:</strong> Tapping a portrait in the 155-champion grid previews its Win Rate % in a confirm bar so thumb-scrolling never mis-clicks.</li>
-            <li>• <strong>Instant Undo:</strong> Tap <strong>↶ Undo</strong> anytime to step back cleanly.</li>
+            <li>• <strong>Instant Undo:</strong> Tap <strong>↶ Undo</strong> anytime to pause AI and step back cleanly.</li>
           </ul>
         </div>
       </div>
@@ -1019,6 +1140,25 @@
     let previewChampId = null;
     let refreshSeq = 0;
     let pauseAutoAiOnce = false;
+    let autoFullSimResult = null;
+    let autoFullRunning = false;
+    let autoFullScope = null;
+    let autoPlaySpeed = "LIVE";
+    let autoFullTimer = null;
+    let autoFullProgressText = "";
+
+    function stopAutoFullSimulation(renderNow = false) {
+      if (autoFullTimer) {
+        clearTimeout(autoFullTimer);
+        autoFullTimer = null;
+      }
+      const wasRunning = autoFullRunning;
+      autoFullRunning = false;
+      autoFullProgressText = "";
+      if (wasRunning && renderNow && latestState) {
+        renderArena(latestState);
+      }
+    }
 
     function openGuideModal(show) {
       document.getElementById("guideModal").classList.toggle("open", Boolean(show));
@@ -1049,7 +1189,9 @@
     }
 
     function flipC9Side() {
+      stopAutoFullSimulation();
       clearPendingAi();
+      autoFullSimResult = null;
       c9Side = c9Side === "BLUE" ? "RED" : "BLUE";
       document.getElementById("sideToggleBtn").textContent = c9Side === "BLUE" ? "Side: Blue" : "Side: Red";
       draftActions = [];
@@ -1058,6 +1200,7 @@
     }
 
     function setSeriesFormat(fmt) {
+      stopAutoFullSimulation();
       clearPendingAi();
       seriesFormat = fmt === "BO3" ? "BO3" : "BO5";
       document.getElementById("fmt_BO3").classList.toggle("active", seriesFormat === "BO3");
@@ -1073,7 +1216,9 @@
     }
 
     function setFearlessMode(mode) {
+      stopAutoFullSimulation();
       clearPendingAi();
+      autoFullSimResult = null;
       fearlessMode = mode === "SOFT" ? "SOFT" : "HARD";
       document.getElementById("fmode_HARD").classList.toggle("active", fearlessMode === "HARD");
       document.getElementById("fmode_SOFT").classList.toggle("active", fearlessMode === "SOFT");
@@ -1175,15 +1320,28 @@
     }
 
     async function switchBo5Game(idx) {
+      stopAutoFullSimulation();
       clearPendingAi();
       activeGameIndex = idx;
-      draftActions = [];
       clearPreviewSelection();
+      if (autoFullSimResult && (autoFullSimResult.scope === "BO3" || autoFullSimResult.scope === "BO5")) {
+        const simMatch = (autoFullSimResult.matches || []).find(m => m.game_number === idx + 1);
+        if (simMatch) {
+          draftActions = [...simMatch.draft_actions];
+          latestState = simMatch.final_state;
+          renderMatchTabs();
+          renderArena(latestState);
+          saveLocal();
+          return;
+        }
+      }
+      draftActions = [];
       renderMatchTabs();
       await refreshArena();
     }
 
     function undoLastAction() {
+      stopAutoFullSimulation();
       clearPendingAi();
       clearPreviewSelection();
       if (!draftActions.length) return;
@@ -1213,13 +1371,16 @@
     }
 
     function resetCurrentGame() {
+      stopAutoFullSimulation();
       clearPendingAi();
       clearPreviewSelection();
+      autoFullSimResult = null;
       draftActions = [];
       refreshArena();
     }
 
     async function lockChampion(champId) {
+      stopAutoFullSimulation();
       if (!latestState || latestState.turn.complete) return;
       if (latestState.unavailable_ids.includes(champId)) return;
       if (autoOpponentAi && latestState.turn.actor === "OPPONENT") return;
@@ -1260,6 +1421,8 @@
         baseSeriesHistory = [];
       }
       customFinishedGames = [];
+      autoFullSimResult = null;
+      stopAutoFullSimulation();
       const maxIdx = seriesFormat === "BO3" ? 2 : 4;
       activeGameIndex = Math.min(maxIdx, Math.min(2, baseSeriesHistory.length));
       draftActions = [];
@@ -1299,28 +1462,291 @@
     }
 
     function maybeTriggerOpponentAi() {
+      if (autoFullRunning) return;
       if (!autoOpponentAi || !latestState || latestState.turn.complete) return;
       if (latestState.turn.actor === "OPPONENT" && latestState.opponent_ai_move) {
         const mv = latestState.opponent_ai_move;
         aiPendingTimer = setTimeout(async () => {
+          if (autoFullRunning) return;
           draftActions.push({ side: mv.side, action: mv.action, champ_id: mv.champ_id });
           await refreshArena();
         }, 480);
       }
     }
 
+    function setAutoPlaySpeed(spd) {
+      autoPlaySpeed = spd === "INSTANT" ? "INSTANT" : "LIVE";
+      if (autoFullRunning && autoPlaySpeed === "INSTANT" && autoFullSimResult) {
+        applyCompletedAutoSim(autoFullSimResult);
+        return;
+      }
+      if (latestState) renderAdvisorPanel(latestState);
+    }
+
+    function applyCompletedAutoSim(simData) {
+      stopAutoFullSimulation();
+      clearPendingAi();
+      if (!simData || !simData.matches || !simData.matches.length) return;
+      if (simData.scope === "BO3" || simData.scope === "BO5") {
+        customFinishedGames = simData.matches.map(m => m.history_entry);
+        const lastMatch = simData.matches[simData.matches.length - 1];
+        activeGameIndex = lastMatch.game_number - 1;
+        draftActions = [...lastMatch.draft_actions];
+        latestState = lastMatch.final_state;
+      } else {
+        const curMatch = simData.matches[0];
+        customFinishedGames = customFinishedGames.filter(g => g.game !== curMatch.game_number);
+        customFinishedGames.push(curMatch.history_entry);
+        activeGameIndex = curMatch.game_number - 1;
+        draftActions = [...curMatch.draft_actions];
+        latestState = curMatch.final_state;
+      }
+      renderMatchTabs();
+      renderArena(latestState);
+      saveLocal();
+    }
+
+    function viewSimulatedMatchOnBoard(matchIdx) {
+      if (!autoFullSimResult || !autoFullSimResult.matches || !autoFullSimResult.matches[matchIdx]) return;
+      stopAutoFullSimulation();
+      clearPendingAi();
+      clearPreviewSelection();
+      const m = autoFullSimResult.matches[matchIdx];
+      activeGameIndex = m.game_number - 1;
+      draftActions = [...m.draft_actions];
+      latestState = m.final_state;
+      renderMatchTabs();
+      renderArena(latestState);
+      saveLocal();
+    }
+
+    async function runAiFullAuto(scope) {
+      stopAutoFullSimulation();
+      clearPendingAi();
+      clearPreviewSelection();
+      advisorTab = "wline";
+      ["turn", "wline", "deny", "series"].forEach(t => {
+        document.getElementById("ntab_" + t).classList.toggle("active", t === "wline");
+      });
+
+      const normScope = (scope === "BO3" || scope === "BO5") ? scope : "CURRENT";
+      if (normScope === "BO3" || normScope === "BO5") {
+        seriesFormat = normScope;
+        document.getElementById("fmt_BO3").classList.toggle("active", seriesFormat === "BO3");
+        document.getElementById("fmt_BO5").classList.toggle("active", seriesFormat === "BO5");
+        updateSubMetaLabel();
+        renderMatchTabs();
+      }
+
+      const oppId = document.getElementById("opponentSelect").value;
+      const startActions = (normScope === "CURRENT" && draftActions.length < 20) ? [...draftActions] : [];
+      const prevGames = normScope === "CURRENT" ? getEffectivePreviousGames() : [];
+
+      autoFullRunning = true;
+      autoFullScope = normScope;
+      autoFullProgressText = `Calculating optimal ${normScope === "CURRENT" ? "Current Match" : normScope} draft...`;
+      if (latestState) renderAdvisorPanel(latestState);
+
+      const res = await fetch("/api/draft/auto_simulate", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          opponent_id: oppId,
+          previous_games: prevGames,
+          c9_side: c9Side,
+          draft_actions: startActions,
+          scope: normScope,
+          series_format: normScope === "CURRENT" ? seriesFormat : normScope,
+          fearless_mode: fearlessMode
+        })
+      });
+      const simData = await res.json();
+      autoFullSimResult = simData;
+
+      if (!autoFullRunning || autoPlaySpeed === "INSTANT") {
+        applyCompletedAutoSim(simData);
+        return;
+      }
+
+      // Live step-by-step board playback across 1, 3, or 5 matches
+      const stepDelayMs = normScope === "CURRENT" ? 130 : 85;
+      const betweenMatchDelayMs = 460;
+      if (normScope !== "CURRENT") {
+        customFinishedGames = [];
+      }
+
+      let mIdx = 0;
+      let stepCount = (normScope === "CURRENT" && startActions.length > 0 && startActions.length < 20)
+        ? startActions.length + 1
+        : 1;
+
+      async function playNextTick() {
+        if (!autoFullRunning) return;
+        const matchObj = simData.matches[mIdx];
+        if (!matchObj) {
+          applyCompletedAutoSim(simData);
+          return;
+        }
+
+        activeGameIndex = matchObj.game_number - 1;
+        draftActions = matchObj.draft_actions.slice(0, stepCount);
+        autoFullProgressText =
+          `Auto-Drafting Game ${matchObj.game_number}${simData.matches.length > 1 ? "/" + simData.matches.length : ""} • Turn ${stepCount}/20`;
+
+        if (stepCount >= 20) {
+          customFinishedGames = customFinishedGames.filter(g => g.game !== matchObj.game_number);
+          customFinishedGames.push(matchObj.history_entry);
+          latestState = matchObj.final_state;
+          renderMatchTabs();
+          renderArena(latestState);
+          mIdx += 1;
+          stepCount = 1;
+          if (mIdx >= simData.matches.length) {
+            autoFullRunning = false;
+            autoFullProgressText = "";
+            renderArena(latestState);
+            saveLocal();
+            return;
+          }
+          autoFullTimer = setTimeout(playNextTick, betweenMatchDelayMs);
+          return;
+        }
+
+        const stepRes = await fetch("/api/draft/analyze", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({
+            opponent_id: oppId,
+            previous_games: matchObj.previous_games_before,
+            c9_side: c9Side,
+            draft_actions: draftActions,
+            series_format: simData.series_format,
+            fearless_mode: fearlessMode
+          })
+        });
+        const stepState = await stepRes.json();
+        if (!autoFullRunning) return;
+        latestState = stepState;
+        renderMatchTabs();
+        renderArena(latestState);
+        stepCount += 1;
+        autoFullTimer = setTimeout(playNextTick, stepDelayMs);
+      }
+
+      playNextTick();
+    }
+
     function renderAdvisorPanel(d) {
       const body = document.getElementById("advisorBody");
 
-      // TAB 2: AI Whole Line (Full 5-Role Lineup + 5-Ban Line — Auto-Updates Every Pick/Ban!)
+      // TAB 2: AI Full Auto (1-Tap Current Match / Full Bo3 / Full Bo5 Simulator)
       if (advisorTab === "wline") {
+        const curLabel = `▶ Auto: Current Match (G${activeGameIndex + 1})`;
+        const ctrlBarHtml = `
+          <div class="auto-ctrl-bar no-print">
+            <div class="auto-btn-group">
+              <button class="auto-run-btn primary-auto ${autoFullRunning && autoFullScope === 'CURRENT' ? 'running' : ''}"
+                      onclick="runAiFullAuto('CURRENT')">
+                ${curLabel}
+              </button>
+              <button class="auto-run-btn ${autoFullRunning && autoFullScope === 'BO3' ? 'running' : ''}"
+                      onclick="runAiFullAuto('BO3')">
+                ▶ Auto: Full Bo3
+              </button>
+              <button class="auto-run-btn ${autoFullRunning && autoFullScope === 'BO5' ? 'running' : ''}"
+                      onclick="runAiFullAuto('BO5')">
+                ▶ Auto: Full Bo5
+              </button>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              ${autoFullRunning ? `
+                <button class="t-btn soft-blue" style="min-height:38px;font-size:12.5px;" onclick="applyCompletedAutoSim(autoFullSimResult)">⚡ Finish Now</button>
+                <button class="t-btn" style="min-height:38px;font-size:12.5px;border-color:var(--opp-border);color:#ffb8c3;" onclick="stopAutoFullSimulation(true)">⏹ Stop</button>
+              ` : ""}
+              <div class="seg-pair" title="Playback Speed">
+                <button class="seg-btn ${autoPlaySpeed === 'LIVE' ? 'active' : ''}" onclick="setAutoPlaySpeed('LIVE')">Live</button>
+                <button class="seg-btn ${autoPlaySpeed === 'INSTANT' ? 'active' : ''}" onclick="setAutoPlaySpeed('INSTANT')">Instant</button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        if (autoFullRunning) {
+          const progBanner = `
+            <div class="auto-summary-strip">
+              <div><strong>⚡ ${autoFullProgressText || "AI Full Auto Running..."}</strong></div>
+              <div style="font-size:12px;color:var(--c9-blue-light);font-weight:700;">Tap ⏹ Stop anytime to take over manually</div>
+            </div>
+          `;
+          body.innerHTML = ctrlBarHtml + progBanner;
+          return;
+        }
+
+        if (autoFullSimResult && autoFullSimResult.matches && autoFullSimResult.matches.length) {
+          const sim = autoFullSimResult;
+          const scopeTitle = sim.scope === "CURRENT"
+            ? `Current Match (Game ${sim.matches[0].game_number}) Full Auto Complete`
+            : `${sim.scope} Full Auto Complete (${sim.matches_simulated} Matches • ${sim.total_turns_simulated} Turns)`;
+
+          const summaryBanner = `
+            <div class="auto-summary-strip">
+              <div>
+                <strong>✓ ${scopeTitle}</strong>
+                &nbsp;•&nbsp;
+                Avg Cloud9 Win Rate: <strong style="color:var(--c9-blue-light);">${sim.average_c9_wr}%</strong>
+                &nbsp;•&nbsp;
+                ${sim.unique_total_picks} Unique Picks (${sim.fearless_mode === "SOFT" ? "Soft" : "Hard"} Fearless)
+              </div>
+            </div>
+          `;
+
+          const matchCardsHtml = sim.matches.map((m, idx) => {
+            const isShown = m.game_number - 1 === activeGameIndex && draftActions.length === 20;
+            const c9LineHtml = (m.c9_slots || []).map(s => `
+              <span class="am-chip">
+                <img src="${s.icon}" alt="${s.champ_name}" />
+                ${s.champ_name} (${s.role})
+              </span>
+            `).join("");
+            const oppLineHtml = (m.opp_slots || []).map(s => `
+              <span class="am-chip opp-chip">
+                <img src="${s.icon}" alt="${s.champ_name}" />
+                ${s.champ_name} (${s.role})
+              </span>
+            `).join("");
+            const c9BansHtml = (m.c9_bans || []).map(b => `
+              <span class="am-chip ban-chip">
+                <img src="${b.icon}" alt="${b.name}" />
+                ✕ ${b.name}
+              </span>
+            `).join("");
+            const boardBtn = isShown
+              ? `<div style="font-size:12px;font-weight:800;color:var(--c9-blue-light);text-align:center;padding:6px 0;">● Showing on Board</div>`
+              : `<button class="t-btn soft-blue no-print" style="min-height:38px;width:100%;font-size:12.5px;" onclick="viewSimulatedMatchOnBoard(${idx})">View Game ${m.game_number} on Board</button>`;
+
+            return `
+              <div class="am-card ${isShown ? 'active-board' : ''}">
+                <div class="am-head">
+                  <span class="am-title">Game ${m.game_number} (${m.fearless_locked_count}🔒)</span>
+                  <span class="am-wr">${m.projected_c9_wr}% C9 Win</span>
+                </div>
+                <div class="am-sec-lbl">Cloud9 Kia 5-Role Lineup</div>
+                <div class="am-lineup">${c9LineHtml}</div>
+                <div class="am-sec-lbl">${sim.opponent_name} Lineup</div>
+                <div class="am-lineup">${oppLineHtml}</div>
+                <div class="am-sec-lbl">Cloud9 5 Bans</div>
+                <div class="am-lineup">${c9BansHtml}</div>
+                ${boardBtn}
+              </div>
+            `;
+          }).join("");
+
+          body.innerHTML = ctrlBarHtml + summaryBanner + `<div class="auto-match-grid">${matchCardsHtml}</div>`;
+          return;
+        }
+
         const wl = d.live_whole_line || { full_line_wr: d.projected_c9_wr, comp_traits: [], lineup: [], bans: [], next_move: null };
         const traitsHtml = (wl.comp_traits || []).map(t => `<span class="wline-trait">• ${t}</span>`).join("");
-        const nextCta = wl.next_move
-          ? `<button class="t-btn primary no-print" onclick="lockChampion('${wl.next_move.id}')">⚡ Tap to Lock Next: ${wl.next_move.label}</button>`
-          : (d.turn.complete
-              ? `<span class="wline-trait">✓ Full Lineup Locked</span>`
-              : `<span class="wline-trait">Waiting for ${d.opponent_name}...</span>`);
 
         const slotsHtml = (wl.lineup || []).map(s => {
           const cls = "wl-slot" + (s.locked ? " locked" : "") + (s.is_next_turn ? " next-turn" : "");
@@ -1352,15 +1778,15 @@
           `;
         }).join("");
 
-        body.innerHTML = `
+        body.innerHTML = ctrlBarHtml + `
           <div class="wline-head">
             <div>
-              <div style="font-size:14.5px;font-weight:800;color:#fff;margin-bottom:5px;">
-                AI Recommended Whole Lineup — <span style="color:var(--c9-blue-light);">${wl.full_line_wr}% Full-Comp Win Rate</span>
+              <div style="font-size:14px;font-weight:800;color:#fff;margin-bottom:5px;">
+                Live Match Preview — <span style="color:var(--c9-blue-light);">${wl.full_line_wr}% Full-Comp Win Rate</span>
               </div>
               <div class="wline-traits">${traitsHtml}</div>
             </div>
-            ${nextCta}
+            <span style="font-size:12px;color:var(--text-secondary);font-weight:700;">Tap Current Match, Bo3, or Bo5 above to auto-run</span>
           </div>
           <div class="wline-5grid">${slotsHtml}</div>
           <div class="wline-bans">

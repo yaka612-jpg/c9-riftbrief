@@ -5,6 +5,7 @@ import unittest
 from engine.fearless_engine import (
     PRO_DRAFT_SEQUENCE,
     analyze_fearless_draft,
+    auto_simulate_draft_scope,
     compute_fearless_locked,
 )
 from engine.pro_dataset import OPPONENT_PROFILES
@@ -150,6 +151,62 @@ class RiftBriefBlueprintBTests(unittest.TestCase):
         new_top = next(s["id"] for s in wl1["lineup"] if s["role"] == "TOP")
         self.assertNotEqual(new_top, planned_top)
         self.assertEqual(len({s["id"] for s in wl1["lineup"]}), 5)
+
+    def test_ai_full_auto_current_bo3_and_bo5_fearless_integrity(self):
+        # 1. CURRENT match from mid-draft (2 actions already locked -> completes all 20 turns)
+        cur = auto_simulate_draft_scope(
+            opponent_id="tl_lta",
+            previous_games=[],
+            c9_side="BLUE",
+            draft_actions=[
+                {"side": "BLUE", "action": "BAN", "champ_id": "azir"},
+                {"side": "RED", "action": "BAN", "champ_id": "rumble"},
+            ],
+            scope="CURRENT",
+            series_format="BO5",
+            fearless_mode="HARD",
+            corpus=None,
+        )
+        self.assertEqual(cur["matches_simulated"], 1)
+        self.assertEqual(cur["total_turns_simulated"], 20)
+        self.assertTrue(cur["final_state"]["turn"]["complete"])
+
+        # 2. Full BO3 Hard Fearless (3 matches = 60 turns, 30 unique champions picked)
+        bo3 = auto_simulate_draft_scope(
+            opponent_id="tl_lta",
+            c9_side="RED",
+            scope="BO3",
+            fearless_mode="HARD",
+            corpus=None,
+        )
+        self.assertEqual(bo3["matches_simulated"], 3)
+        self.assertEqual(bo3["total_turns_simulated"], 60)
+        self.assertEqual(bo3["unique_total_picks"], 30)
+
+        # 3. Full BO5 Hard Fearless (5 matches = 100 turns, 50 unique champions picked!)
+        bo5 = auto_simulate_draft_scope(
+            opponent_id="tl_lta",
+            c9_side="BLUE",
+            scope="BO5",
+            fearless_mode="HARD",
+            corpus=None,
+        )
+        self.assertEqual(bo5["matches_simulated"], 5)
+        self.assertEqual(bo5["total_turns_simulated"], 100)
+        self.assertEqual(bo5["unique_total_picks"], 50)
+        self.assertEqual(bo5["matches"][4]["fearless_locked_count"], 40)
+
+        # 4. Full BO5 Soft Fearless (25 unique Cloud9 picks across 5 games)
+        bo5_soft = auto_simulate_draft_scope(
+            opponent_id="tl_lta",
+            c9_side="BLUE",
+            scope="BO5",
+            fearless_mode="SOFT",
+            corpus=None,
+        )
+        self.assertEqual(bo5_soft["matches_simulated"], 5)
+        self.assertEqual(bo5_soft["unique_c9_picks"], 25)
+        self.assertEqual(bo5_soft["matches"][4]["c9_locked_count"], 20)
 
 
 if __name__ == "__main__":

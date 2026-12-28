@@ -1254,3 +1254,196 @@ def analyze_fearless_draft(
             for c in all_champs
         ],
     }
+
+
+def _simulate_single_match(
+    opponent_id: str,
+    previous_games: List[Dict[str, Any]],
+    c9_side: str,
+    starting_actions: Optional[List[Dict[str, Any]]],
+    series_format: str,
+    fearless_mode: str,
+    corpus: Optional[StlGridCorpus] = None,
+) -> Dict[str, Any]:
+    """Auto-complete all remaining turns (up to 20) of a single Fearless Draft match."""
+    actions: List[Dict[str, str]] = [
+        {
+            "side": str(a.get("side", "BLUE")).upper(),
+            "action": str(a.get("action", "BAN")).upper(),
+            "champ_id": str(a.get("champ_id", "")),
+        }
+        for a in (starting_actions or [])
+        if a.get("champ_id")
+    ]
+    if len(actions) >= 20:
+        actions = []
+
+    while len(actions) < 20:
+        st = analyze_fearless_draft(
+            opponent_id=opponent_id,
+            previous_games=previous_games,
+            c9_side=c9_side,
+            draft_actions=actions,
+            series_format=series_format,
+            fearless_mode=fearless_mode,
+            corpus=corpus,
+        )
+        turn = st["turn"]
+        if turn["complete"]:
+            break
+        unavail = set(st["unavailable_ids"])
+        chosen_id: Optional[str] = None
+
+        if turn["actor"] == "C9":
+            nxt = (st.get("live_whole_line") or {}).get("next_move")
+            if nxt and nxt.get("id") and nxt["id"] not in unavail:
+                chosen_id = nxt["id"]
+            if not chosen_id:
+                chosen_id = next(
+                    (c["id"] for c in (st.get("top_cards") or []) if c["id"] not in unavail),
+                    None,
+                )
+        else:
+            ai_mv = st.get("opponent_ai_move")
+            if ai_mv and ai_mv.get("champ_id") and ai_mv["champ_id"] not in unavail:
+                chosen_id = ai_mv["champ_id"]
+
+        if not chosen_id:
+            chosen_id = next(
+                (c["id"] for c in st["available_champions"] if not c["unavailable"]),
+                None,
+            )
+        if not chosen_id:
+            break
+
+        actions.append(
+            {
+                "side": turn["side"],
+                "action": turn["action"],
+                "champ_id": chosen_id,
+            }
+        )
+
+    final_st = analyze_fearless_draft(
+        opponent_id=opponent_id,
+        previous_games=previous_games,
+        c9_side=c9_side,
+        draft_actions=actions,
+        series_format=series_format,
+        fearless_mode=fearless_mode,
+        corpus=corpus,
+    )
+    c9_picked = [s["champ_id"] for s in final_st["c9_slots"] if s.get("champ_id")]
+    opp_picked = [s["champ_id"] for s in final_st["opp_slots"] if s.get("champ_id")]
+    c9_bans = final_st["blue_bans"] if final_st["c9_side"] == "BLUE" else final_st["red_bans"]
+    opp_bans = final_st["red_bans"] if final_st["c9_side"] == "BLUE" else final_st["blue_bans"]
+    all_ban_ids = [b["id"] for b in (final_st["blue_bans"] + final_st["red_bans"])]
+
+    return {
+        "game_number": final_st["game_number"],
+        "c9_side": final_st["c9_side"],
+        "fearless_locked_count": final_st["fearless_locked_count"],
+        "c9_locked_count": final_st["c9_locked_count"],
+        "opp_locked_count": final_st["opp_locked_count"],
+        "projected_c9_wr": final_st["projected_c9_wr"],
+        "wr_delta": final_st["wr_delta"],
+        "draft_actions": actions,
+        "previous_games_before": list(previous_games),
+        "history_entry": {
+            "game": final_st["game_number"],
+            "c9_picks": c9_picked,
+            "opp_picks": opp_picked,
+            "bans": all_ban_ids,
+        },
+        "c9_slots": final_st["c9_slots"],
+        "opp_slots": final_st["opp_slots"],
+        "c9_bans": c9_bans,
+        "opp_bans": opp_bans,
+        "blue_bans": final_st["blue_bans"],
+        "red_bans": final_st["red_bans"],
+        "comp_traits": (final_st.get("live_whole_line") or {}).get("comp_traits", []),
+        "post_summary": final_st["post_summary"],
+        "final_state": final_st,
+    }
+
+
+def auto_simulate_draft_scope(
+    opponent_id: str,
+    previous_games: Optional[List[Dict[str, Any]]] = None,
+    c9_side: str = "BLUE",
+    draft_actions: Optional[List[Dict[str, str]]] = None,
+    scope: str = "CURRENT",
+    series_format: str = "BO5",
+    fearless_mode: str = "HARD",
+    corpus: Optional[StlGridCorpus] = None,
+) -> Dict[str, Any]:
+    """Full-Auto AI Draft Simulator for CURRENT match (20 turns), BO3 (60 turns), or BO5 (100 turns)."""
+    scope_up = str(scope or "CURRENT").upper()
+    if scope_up not in ("CURRENT", "BO3", "BO5"):
+        scope_up = "CURRENT"
+
+    mode_up = "SOFT" if str(fearless_mode).upper() == "SOFT" else "HARD"
+    side_up = "RED" if str(c9_side).upper() == "RED" else "BLUE"
+
+    if scope_up == "CURRENT":
+        eff_format = "BO3" if str(series_format).upper() == "BO3" else "BO5"
+        max_prev = 2 if eff_format == "BO3" else 4
+        prev_list = list(previous_games or [])[:max_prev]
+        match_rec = _simulate_single_match(
+            opponent_id=opponent_id,
+            previous_games=prev_list,
+            c9_side=side_up,
+            starting_actions=draft_actions,
+            series_format=eff_format,
+            fearless_mode=mode_up,
+            corpus=corpus,
+        )
+        matches = [match_rec]
+        completed_history = prev_list + [match_rec["history_entry"]]
+    else:
+        eff_format = scope_up
+        total_games = 3 if eff_format == "BO3" else 5
+        running_prev: List[Dict[str, Any]] = []
+        matches = []
+        for _ in range(total_games):
+            match_rec = _simulate_single_match(
+                opponent_id=opponent_id,
+                previous_games=running_prev,
+                c9_side=side_up,
+                starting_actions=[],
+                series_format=eff_format,
+                fearless_mode=mode_up,
+                corpus=corpus,
+            )
+            matches.append(match_rec)
+            running_prev = running_prev + [match_rec["history_entry"]]
+        completed_history = running_prev
+
+    avg_wr = int(round(sum(m["projected_c9_wr"] for m in matches) / max(1, len(matches))))
+    c9_favored = sum(1 for m in matches if m["projected_c9_wr"] >= 50)
+    opp_name = matches[-1]["final_state"]["opponent_name"]
+    unique_c9_picks = len({cid for m in matches for cid in m["history_entry"]["c9_picks"]})
+    unique_total_picks = len(
+        {
+            cid
+            for m in matches
+            for cid in (m["history_entry"]["c9_picks"] + m["history_entry"]["opp_picks"])
+        }
+    )
+
+    return {
+        "scope": scope_up,
+        "series_format": eff_format,
+        "fearless_mode": mode_up,
+        "c9_side": side_up,
+        "opponent_name": opp_name,
+        "matches_simulated": len(matches),
+        "total_turns_simulated": sum(len(m["draft_actions"]) for m in matches),
+        "average_c9_wr": avg_wr,
+        "c9_favored_games": c9_favored,
+        "unique_c9_picks": unique_c9_picks,
+        "unique_total_picks": unique_total_picks,
+        "matches": matches,
+        "completed_history": completed_history,
+        "final_state": matches[-1]["final_state"],
+    }
