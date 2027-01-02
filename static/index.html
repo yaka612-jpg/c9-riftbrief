@@ -429,24 +429,51 @@
 
     @media (max-width: 1320px) {
       .arena {
-        grid-template-columns: 292px minmax(0, 1fr) 292px;
+        grid-template-columns: 276px minmax(0, 1fr) 276px;
+        gap: 10px;
       }
     }
-    @media (max-width: 1120px) {
+    @media (max-width: 1180px) {
+      body {
+        padding: 8px 10px 16px;
+      }
+      .arena {
+        grid-template-columns: 238px minmax(0, 1fr) 238px;
+        gap: 8px;
+      }
+      .tower {
+        padding: 9px;
+      }
+      .p-slot {
+        min-height: 62px;
+        padding: 6px 8px;
+        gap: 8px;
+      }
+      .p-avatar {
+        width: 40px;
+        height: 40px;
+      }
+      .ban-row {
+        gap: 4px;
+        margin-bottom: 8px;
+        padding-bottom: 8px;
+      }
+    }
+    @media (max-width: 979px) {
       .arena {
         grid-template-columns: 1fr 1fr;
         grid-template-areas:
-          "blue red"
-          "center center";
+          "center center"
+          "blue red";
       }
     }
     @media (max-width: 640px) {
       .arena {
         grid-template-columns: 1fr;
         grid-template-areas:
+          "center"
           "blue"
-          "red"
-          "center";
+          "red";
       }
     }
 

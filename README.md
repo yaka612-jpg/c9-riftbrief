@@ -30,6 +30,17 @@ Built for **Cloud9 x JetBrains: Sky's The Limit Hackathon** (Category 2: League 
 - **Instant Browser Demo**: `https://yaka612-jpg.github.io/c9-riftbrief/`
 - Runs an open-source standalone demo snapshot directly in any desktop or tablet browser with zero proprietary GRID files redistributed.
 
+## Screenshots
+
+### Desktop Stage HUD (Best Move + 155 HD Champions)
+![Cloud9 RiftBrief Desktop HUD](./docs/screenshots/01_desktop_best_move.png)
+
+### iPad Landscape 3-Column Coach Layout (`1024×768`)
+![Cloud9 RiftBrief iPad Landscape](./docs/screenshots/02_ipad_landscape_3col.png)
+
+### iPad Portrait Coach-First Layout (`768×1024`)
+![Cloud9 RiftBrief iPad Portrait](./docs/screenshots/03_ipad_portrait_coach_top.png)
+
 ## Local Quick Start (Full 728-Series GRID Dataset)
 
 - **1. Clone the official hackathon dataset next to (never inside) this repo**:
